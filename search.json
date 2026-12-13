@@ -167,7 +167,19 @@
     "href": "syllabus/course-description.html#references",
     "title": "Sequential Decision Making: Optimization, Control, and Reinforcement Learning — Course Description",
     "section": "References",
-    "text": "References\nThe course is self-contained, with notes provided per chapter. Recommended companion texts:\n\nBertsekas, Reinforcement Learning and Optimal Control; Dynamic Programming and Optimal Control (Vols. I–II).\nSutton & Barto, Reinforcement Learning: An Introduction.\nÅström & Murray, Feedback Systems.\nKhalil, Nonlinear Systems.\nRawlings, Mayne & Diehl, Model Predictive Control: Theory, Computation, and Design.\nAnderson & Moore, Optimal Control: Linear Quadratic Methods.\nLattimore & Szepesvári, Bandit Algorithms; Hazan, Introduction to Online Convex Optimization.\nPowell, Reinforcement Learning and Stochastic Optimization: A Unified Framework.\n\nA consolidated bibliography lives in shared/bib/references.bib.",
+    "text": "References\nThe course is self-contained, with notes provided per chapter. Recommended companion texts:\n\nBertsekas, Reinforcement Learning and Optimal Control; Dynamic Programming and Optimal Control (Vols. I–II).\nSutton & Barto, Reinforcement Learning: An Introduction.\nÅström & Murray, Feedback Systems.\nKhalil, Nonlinear Systems.\nRawlings, Mayne & Diehl, Model Predictive Control: Theory, Computation, and Design.\nAnderson & Moore, Optimal Control: Linear Quadratic Methods.\nLattimore & Szepesvári, Bandit Algorithms; Hazan, Introduction to Online Convex Optimization.\nPowell, Reinforcement Learning and Stochastic Optimization: A Unified Framework.",
+    "crumbs": [
+      "Home",
+      "Course",
+      "Course description"
+    ]
+  },
+  {
+    "objectID": "syllabus/course-description.html#how-these-materials-were-made",
+    "href": "syllabus/course-description.html#how-these-materials-were-made",
+    "title": "Sequential Decision Making: Optimization, Control, and Reinforcement Learning — Course Description",
+    "section": "How these materials were made",
+    "text": "How these materials were made\nThe course materials (lecture notes, slides, notebooks, and problem sets) were developed with the help of AI tools. All content was reviewed and edited by the author.",
     "crumbs": [
       "Home",
       "Course",
