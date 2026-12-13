@@ -1,0 +1,70 @@
+---
+title: 'Chapter 13: Model-Free Prediction & Control (Tabular)'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+Reinforcement learning proper: Chapter 3's algorithms with the expectations replaced by samples. Prediction first --- Monte Carlo averages whole returns, temporal-difference learning bootstraps off its own estimates --- then control, where one choice splits the field: learn the value of the policy you are actually running (SARSA, on-policy) or of the greedy policy you intend to end with (Q-learning, off-policy). The convergence theory is stochastic approximation stacked on Chapter 3's contraction, with the Robbins--Monro step-size conditions doing for noisy iterates what Banach did for exact ones ★. The chapter's classic experiment --- a windy walk along a cliff --- shows why "best final policy" and "best return while learning" are different objectives, which is Chapter 12's exploration bill, itemized.
+:::
+
+# [13.1]{.header-section-number} Averages as updates {#sec:ch13-averages}
+
+Everything in this chapter is powered by one identity: the running average $\hat\mu_n = \frac1n \sum_{k \le n} X_k$ obeys $$\hat\mu_n \;=\; \hat\mu_{n-1} + \alpha_n \bigl( X_n - \hat\mu_{n-1} \bigr),
+  \qquad \alpha_n = \tfrac1n :$$ *estimate $\gets$ estimate $+$ step $\times$ (target $-$ estimate)*. Choosing other step sizes trades convergence for adaptivity (constant $\alpha$ tracks nonstationary targets but never stops fluctuating); choosing other *targets* generates every algorithm below.
+
+# [13.2]{.header-section-number} Prediction: Monte Carlo vs. temporal difference {#sec:ch13-prediction}
+
+Fix a policy $\pi$; estimate $V^\pi$ from episodes, no model.
+
+#### Monte Carlo.
+
+Target $=$ the observed return $G_t = \sum_{k \ge t} \gamma^{k-t} c_k$ from state $s_t$ onward: unbiased, needs episode ends, variance compounds over the horizon.
+
+#### TD(0).
+
+Target $=$ one observed step plus the current estimate of the rest: []{#eq:ch13-td}$$V(s_t) \;\gets\; V(s_t) + \alpha \bigl[ \underbrace{c_t + \gamma
+  V(s_{t+1})}_{\text{TD target}} - V(s_t) \bigr] .
+ \tag{13.1}$$ The bracket is the *TD error* $\delta_t$ --- the sampled Bellman residual, and the exact sampled analogue of Chapter 9's innovation: zero in expectation when the estimate is right. TD is biased while $V$ is wrong (it bootstraps off itself) but has per-update variance of a single step, learns online, and handles continuing tasks.
+
+#### Which wins?
+
+Neither, always --- but the *batch* comparison is sharp and worth knowing ★: trained to convergence on a *fixed* batch of episodes, MC converges to the least-squares fit of observed returns, while TD converges to the value function of the *maximum-likelihood MDP* built from the batch --- the certainty-equivalence solution, exactly Chapter 11's identify-then-solve applied to $(P, c)$. TD exploits the Markov structure; MC does not. On Markov problems TD typically needs less data; under partial observability MC's model-freeness becomes a virtue.
+
+#### TD($\lambda$).
+
+A spectrum, not a duel: eligibility traces blend $n$-step targets with geometric weights $\lambda^{n-1}$; $\lambda = 0$ is TD(0), $\lambda = 1$ recovers MC. Mechanically, keep a decaying trace $e(s)$ of recently visited states and credit every traced state with each TD error --- cheap, online credit assignment backward through time.
+
+# [13.3]{.header-section-number} Control: SARSA and Q-learning {#sec:ch13-control}
+
+Move to action values $Q(s, a)$ (so the greedy step needs no model), behave $\varepsilon$-greedily (Chapter 12's floor of exploration), and update toward one of two targets after observing $(s_t, a_t, c_t, s_{t+1})$:
+
+[]{#eq:ch13-sarsa}[]{#eq:ch13-qlearning}$$\begin{align}
+  \text{SARSA (on-policy):}\quad
+    & Q(s_t, a_t) \gets Q(s_t, a_t) + \alpha \bigl[ c_t + \gamma\,
+      Q(s_{t+1}, a_{t+1}) - Q(s_t, a_t) \bigr],   \tag{13.2}\\
+  \text{Q-learning (off-policy):}\quad
+    & Q(s_t, a_t) \gets Q(s_t, a_t) + \alpha \bigl[ c_t + \gamma
+      \min_{a'} Q(s_{t+1}, a') - Q(s_t, a_t) \bigr] 
+ \tag{13.3}\end{align}$$ (minimization because this course costs; flip signs for rewards). SARSA's target uses the action *actually taken next* --- it evaluates the behavior policy, exploration warts and all, and improves it gradually (on-policy generalized policy iteration). Q-learning's target uses the *best* next action regardless of what will be taken --- it performs sampled value iteration on $Q^\star$ directly, no matter how the data was generated. That indifference to the behavior policy is what *off-policy* means, and it is both superpower (learn from any data --- replay buffers, demonstrations, Chapter 14) and, with function approximation, a liability (the deadly triad, Chapter 14).
+
+::: {#thm:ch13-convergence .thm-block .thm-theorem}
+**Theorem 13.3.1** (Convergence ★). Suppose every state--action pair is visited infinitely often and the step sizes satisfy the *Robbins--Monro* conditions $\sum_t \alpha_t = \infty$, $\sum_t \alpha_t^2 < \infty$ (per pair). Then Q-learning converges to $Q^\star$ with probability 1; SARSA converges to $Q^\star$ provided the behavior policy is additionally *greedy in the limit* (e.g. $\varepsilon_t \to 0$ suitably).
+:::
+
+::: {.proof name="Proof shape ★"}
+Write the update as a stochastic approximation $Q\gets Q+ \alpha_t [ ({\mathcal{T}}Q)(s,a) - Q(s,a) + \text{noise} ]$ where ${\mathcal{T}}$ is the Bellman optimality operator on $Q$ and the noise is a martingale difference (zero mean given the past, bounded variance). The two step-size conditions are exactly what lets the noise average out ($\sum \alpha^2 < \infty$) while still moving arbitrarily far ($\sum \alpha = \infty$); the contraction of ${\mathcal{T}}$ (Theorem [3.2.3](../03-mdp-dynamic-programming/notes.qmd#thm:ch3-contraction), verbatim for $Q$) then pulls the iterates to the fixed point --- Banach for noisy iterations. The visitation condition keeps every coordinate updated: exploration is a *hypothesis* of the theorem, not a nicety.
+:::
+
+# [13.4]{.header-section-number} The cliff: on-policy vs. off-policy, itemized {#sec:ch13-cliff}
+
+The classic experiment (run in the notebook): a gridwalk along a cliff edge; falling costs $100$, each step costs $1$; behavior is $\varepsilon$-greedy with fixed $\varepsilon = 0.1$. Q-learning learns the *optimal* path --- hugging the cliff --- because it evaluates the greedy policy, which never slips. But the *agent* slips: with $\varepsilon$-greedy behavior on the edge, one exploratory step in ten cells is a catastrophe, so Q-learning's *online* return is markedly worse. SARSA evaluates the policy it actually runs --- for which cliff-hugging genuinely is bad --- and settles on a safer path a few rows up: suboptimal in the final-greedy sense, better in realized return while learning. Neither is "right": the metrics differ. Decaying $\varepsilon$ reconciles them (SARSA's limit becomes optimal, Theorem [13.3.1](#thm:ch13-convergence)), at the price Chapter 12 taught: slower early learning. The experiment also verifies the theory quantitatively --- the learned $Q$ from Q-learning matches Chapter 3's value iteration on the same MDP to the tolerance the step-size schedule permits.
+
+# [13.5]{.header-section-number} What breaks next {#sec:ch13-whatbreaks}
+
+Tabular methods store one number per $(s, a)$: fine for grids, hopeless for pixels or continuous states. Chapter 14 replaces the table with a function approximator --- and discovers that the three ingredients used here (bootstrapping, off-policy data, and now approximation) are individually benign and jointly explosive. The prediction tools also generalize: TD($\lambda$) with linear features has a complete theory ★; the control side is where the dragons are.

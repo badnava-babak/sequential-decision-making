@@ -1,0 +1,82 @@
+---
+title: 'Chapter 15: Policy Gradient & Actor–Critic'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+Value-based methods learn "how good is everything" and act greedily; policy-gradient methods skip the intermediary --- parameterize the policy itself and ascend its expected return by stochastic gradient. The objective contains no Bellman bootstrap, so the deadly triad dissolves; the new bill is *variance*, and the chapter is organized around paying it down: the score-function estimator and REINFORCE; the policy-gradient theorem ★; baselines (provably free of bias, with the variance-optimal choice derived and then *measured* --- the notebook's variance-vs-baseline curve is a parabola bottoming exactly at the theory value); critics and advantage estimation; and trust regions --- natural gradient, TRPO ★, and the clipped surrogate that made PPO the default deep-RL algorithm. Chapter 11's dither was a policy gradient avant la lettre; here it gets its calculus.
+:::
+
+# [15.1]{.header-section-number} The objective and the estimator {#sec:ch15-estimator}
+
+Parameterize a stochastic policy $\pi_{\bm{\theta}}(a \mid s)$ and maximize $J(\bm{\theta}) = {\mathbb{E}}_{\tau\sim \pi_{\bm{\theta}}} [R(\tau)]$, the expected return of a trajectory (this chapter maximizes rewards, per RL convention). The parameters sit inside the *distribution*, not the integrand --- the same structure as *Optimization Methods*' stochastic problems, resolved by the *likelihood-ratio* (score-function) identity: []{#eq:ch15-score}$$\nabla_{\bm{\theta}} J
+  = {\mathbb{E}}\bigl[ R(\tau)\, \nabla_{\bm{\theta}} \log p_{\bm{\theta}}(\tau) \bigr]
+  = {\mathbb{E}}\Bigl[ R(\tau) \sum_{t} \nabla_{\bm{\theta}} \log \pi_{\bm{\theta}}(a_t \mid s_t)
+  \Bigr],
+ \tag{15.1}$$ where the dynamics' log-probabilities dropped out of the gradient because they do not depend on $\bm{\theta}$ --- *the estimator needs no model*. Sampling [(15.1)](#eq:ch15-score) with observed returns is **REINFORCE**: run an episode, nudge the log-probability of every action taken, in proportion to how well things went.
+
+Two refinements come free from the same algebra ★:
+
+- **Causality.** Action $a_t$ cannot influence rewards before $t$; replacing $R(\tau)$ by the *return-to-go* $G_t$ leaves the expectation unchanged and strictly reduces variance.
+
+- **Baselines.** For any function $b(s)$ of state only, ${\mathbb{E}}[ b(s_t) \nabla\log \pi(a_t \mid s_t) ] = b(s_t) \nabla\sum_a \pi(a \mid
+      s_t) = b(s_t)\, \nabla 1 = {\bm{0}}$: subtracting $b(s_t)$ from $G_t$ cannot bias the gradient --- but it can slash the variance.
+
+::: {#thm:ch15-pgt .thm-block .thm-theorem}
+**Theorem 15.1.1** (Policy-gradient theorem ★). For the discounted objective, $$\nabla_{\bm{\theta}} J \;=\; {\mathbb{E}}_{s \sim d^{\pi}, \, a \sim \pi_{\bm{\theta}}}
+  \bigl[ Q^{\pi}(s, a)\, \nabla_{\bm{\theta}} \log \pi_{\bm{\theta}}(a \mid s)
+  \bigr],$$ where $d^\pi$ is the discounted state-visitation distribution. Remarkably, no term involves the gradient of $d^\pi$ itself --- how the *state distribution* shifts with $\bm{\theta}$ never needs to be estimated.
+:::
+
+::: {.proof name="Proof sketch ★"}
+Unroll $\nabla V^\pi(s_0)$: the product rule gives one term where the gradient hits the policy at $s_0$ (yielding $Q\nabla\log\pi$ there) and one where it propagates into $\nabla V^\pi(s_1)$; recursing and collecting the geometric weights assembles exactly the visitation distribution $d^\pi$. The distribution-shift terms are not absent --- they are what the recursion *is* --- but they resolve into evaluations of the same expression at later states, never requiring $\nabla d^\pi$ explicitly.
+:::
+
+# [15.2]{.header-section-number} Variance, and how to spend for less of it {#sec:ch15-variance}
+
+REINFORCE is unbiased and slow: a single scalar return grades an entire episode of decisions. The stack of remedies, in the order practice applies them:
+
+#### 1. The optimal scalar baseline, derived and measured.
+
+For the whole-episode estimator $\hat g = \bm{s} \cdot (R - b)$ with score $\bm{s} = \sum_t \nabla\log \pi$, minimizing $\mathop{\mathrm{Var}}(\hat g)$ over the constant $b$ gives []{#eq:ch15-optbaseline}$$b^\star \;=\; \frac{{\mathbb{E}}[\left\lVert \bm{s} \right\rVert^2 R]}{{\mathbb{E}}[\left\lVert \bm{s} \right\rVert^2]}
+ \tag{15.2}$$ --- a score-weighted mean return (close to, but not exactly, ${\mathbb{E}}R$). The notebook freezes a partially-trained CartPole policy, sweeps $b$, and finds a clean parabola whose minimum sits at [(15.2)](#eq:ch15-optbaseline) within sampling error, cutting variance $\sim 7\times$ against $b = 0$. Ordinary practice uses $b \approx {\mathbb{E}}R$ or a learned $V(s)$; the parabola explains why almost any sensible baseline helps.
+
+#### 2. Critics: actor--critic.
+
+Replace the sampled return-to-go by estimates from a learned value function --- Chapter 13's TD machinery returning in a supporting role. With $A(s, a) = Q(s, a) - V(s)$ (the *advantage* --- how much better than average this action is), the actor update becomes $\nabla\log \pi(a \mid s) \cdot \hat A(s, a)$. One-step TD advantages ($\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)$) have low variance and bootstrap bias; Monte Carlo advantages the reverse; *generalized advantage estimation* (GAE) blends them with a $\lambda$-knob exactly as TD($\lambda$) blended prediction targets. Note what has been re-imported: the critic bootstraps, so a slice of the triad returns --- mitigated because the critic only *grades* the actor rather than defining an argmax policy.
+
+#### 3. Exploration by architecture.
+
+A stochastic policy explores by construction; entropy bonuses keep it from collapsing early. This is Chapter 12's lesson embedded in the parameterization rather than bolted on.
+
+# [15.3]{.header-section-number} Trust regions: natural gradient, TRPO, PPO {#sec:ch15-trustregion}
+
+Vanilla gradient ascent in $\bm{\theta}$ has a units problem: the same parameter step can barely move one policy and destroy another, because the map from parameters to *distributions* is wildly non-uniform. The principled fix ★ is to measure steps in distribution space: precondition by the Fisher information (the *natural gradient*), equivalently solve $$\mathop{\mathrm{maximize}}_{\Delta\bm{\theta}} \ \nabla J^{\mathsf{T}}\Delta\bm{\theta}
+  \qquad \text{subject to}\quad\ \overline{D}_{\mathrm{KL}}\bigl(\pi_{\bm{\theta}} \,\Vert\,
+  \pi_{\bm{\theta }+ \Delta\bm{\theta}}\bigr) \le \epsilon$$ --- a trust region in KL divergence (*Optimization Methods*, Ch. 8's trust regions with the metric swapped for Fisher). TRPO implements this with conjugate-gradient solves of the Fisher system; principled, and heavy.
+
+**PPO-clip** keeps the spirit and deletes the machinery. With the importance ratio $\rho_t(\bm{\theta}) = \pi_{\bm{\theta}}(a_t \mid s_t) / \pi_{\text{old}}(a_t \mid
+s_t)$, maximize the *clipped surrogate* []{#eq:ch15-ppo}$${\mathbb{E}}\Bigl[ \min\bigl( \rho_t \hat A_t, \ \operatorname{clip}(\rho_t,\ 1 - \epsilon,\
+  1 + \epsilon)\, \hat A_t \bigr) \Bigr] :
+ \tag{15.3}$$ once the ratio leaves the $[1 - \epsilon, 1 + \epsilon]$ band in the profitable direction, the objective stops rewarding further movement --- the incentive to leave the trust region is removed rather than the constraint enforced. This tolerates multiple SGD epochs over the same batch (data reuse without a replay buffer), needs one hyperparameter where TRPO needs a solver, and is the shape of the default policy optimizer across robotics and --- in KL-penalty variants --- RLHF for language models. Diagnostics that matter when running it: the *clipped fraction* (a few percent = healthy; large = steps too big), the KL to the old policy, and the entropy trace.
+
+# [15.4]{.header-section-number} Choosing between the two families {#sec:ch15-families}
+
+::: center
+|  | **value-based (Ch. 14)** | **policy gradient** |
+|:---|:---|:---|
+| objective | fit $Q^\star$ (bootstrap) | ascend $J(\bm{\theta})$ directly |
+| failure mode | triad divergence, inflation | variance, local optima |
+| data reuse | replay: high | on-policy: low (PPO: some) |
+| action spaces | discrete-friendly | continuous-native |
+| stochastic policies | no (argmax) | natural |
+| convergence handle | monitored, not proven | true SGD on a (nonconvex) $J$ |
+:::
+
+The gradient here is with respect to real interaction --- every sample is spent once and mostly discarded. Chapter 16 attacks exactly that: learn a model of the dynamics and let imagination subsidize the sample bill.

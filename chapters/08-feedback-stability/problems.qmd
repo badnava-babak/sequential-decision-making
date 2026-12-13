@@ -1,0 +1,62 @@
+---
+title: 'Problem Set 8: Feedback Control & Stability'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/08_feedback_stability.ipynb`.*
+
+# Problem 1: Controllability by hand {#problem-1-controllability-by-hand .unnumbered}
+
+Consider $$\bm{A} = \begin{pmatrix} 1 & 1 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & \tfrac12 \end{pmatrix},
+  \qquad
+  \bm{B} = \begin{pmatrix} 0 \\ 1 \\ b_3 \end{pmatrix}.$$
+
+(a) For $b_3 = 0$: compute the controllability matrix, its rank, and identify the uncontrollable subspace. Is the system stabilizable?
+
+(b) For $b_3 = 1$: show the system is controllable.
+
+(c) With $b_3 = 0$, suppose the cost only penalizes $x_1, x_2$ and $u$ (so $\bm{Q} = \mathop{\mathrm{\mathbf{diag}}}(1, 1, 0)$). Does the LQR problem of Chapter 5 have a sensible solution? Which hypothesis of Theorem [5.3.1](../05-lqr-lqg/notes.qmd#thm:ch5-are) is doing the work?
+
+# Problem 2: Pole placement and its price {#problem-2-pole-placement-and-its-price .unnumbered}
+
+For the double integrator $\bm{A} = \bigl(\begin{smallmatrix} 1 & \eta \\ 0 & 1 \end{smallmatrix}\bigr)$, $\bm{B} = \bigl(\begin{smallmatrix} \eta^2/2 \\ \eta \end{smallmatrix}\bigr)$ with $\eta = 0.1$:
+
+(a) Using Ackermann's formula *by hand*, place both closed-loop poles at $\mu$ (a double real pole) and derive $\bm{K}(\mu)$ explicitly as a function of $\mu$.
+
+(b) Show that as $\mu \to 0$ (deadbeat-like aggressiveness) the gains blow up like $1/\eta^2$-scaled constants, and compute the deadbeat gain ($\mu = 0$) numerically. What does the closed loop do in exactly two steps?
+
+(c) ★ Prove in general: for a controllable single-input system, *deadbeat* control (all poles at zero) drives any state to the origin in at most $n$ steps. Relate to the Kalman rank theorem's "$n$ steps suffice."
+
+# Problem 3: Lyapunov theory ★ {#problem-3-lyapunov-theory .unnumbered}
+
+(a) Prove the linear Lyapunov theorem's easy direction: if $\bm{P} \succ 0$ solves $\bm{A}^{\mathsf{T}}\bm{P} \bm{A} - \bm{P} = -\bm{Q}$ with $\bm{Q} \succ 0$, then $\rho(\bm{A}) < 1$. (Hint: evaluate the quadratic form at an eigenvector of $\bm{A}$; handle complex eigenvectors with the conjugate transpose.)
+
+(b) Prove the converse construction: if $\rho(\bm{A}) < 1$ then $\bm{P} = \sum_{k=0}^{\infty} (\bm{A}^{\mathsf{T}})^k \bm{Q} \bm{A}^k$ converges, is $\succ 0$, and solves the equation.
+
+(c) Derive the quantitative bound: with $V(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{P} \bm{x}$ and $\bm{Q} \succeq \alpha \bm{I}$, show $V(\bm{x}_{t}) \le (1 - \alpha /
+        \lambda_{\max}(\bm{P}))^t V(\bm{x}_0)$ and hence $\left\lVert \bm{x}_t \right\rVert^2 \le \kappa(\bm{P}) \bigl(1 - \tfrac{\alpha}{\lambda_{\max}(\bm{P})}
+        \bigr)^t \left\lVert \bm{x}_0 \right\rVert^2$. Check this bound against the notebook's non-normal example.
+
+# Problem 4: An LMI is a certificate factory ★ {#problem-4-an-lmi-is-a-certificate-factory .unnumbered}
+
+Sometimes the system matrix is not known exactly: $\bm{A} \in \{\bm{A}_1, \bm{A}_2\}$ (e.g. a switch between two operating modes, arbitrarily fast).
+
+(a) Show that if a *single* $\bm{P} \succ 0$ satisfies $\bm{A}_i^{\mathsf{T}}\bm{P} \bm{A}_i - \bm{P} \prec 0$ for $i = 1, 2$, then the origin is asymptotically stable for *every* switching sequence (common Lyapunov function).
+
+(b) Give a $2\times 2$ example where $\bm{A}_1$ and $\bm{A}_2$ are each Schur stable but no common quadratic Lyapunov function exists (describe the phenomenon --- a destabilizing switching sequence --- no formal proof required).
+
+(c) Formulate the search for the common $\bm{P}$ as a semidefinite program in CVXPY (write the code sketch), and explain what normalization is needed to rule out the trivial solution.
+
+# Problem 5: Coding: design study on a maglev {#problem-5-coding-design-study-on-a-maglev .unnumbered}
+
+A magnetically levitated ball, linearized about hover, has (continuous time) $$\dot{\bm{x}} = \begin{pmatrix} 0 & 1 \\ \omega^2 & 0 \end{pmatrix} \bm{x} +
+  \begin{pmatrix} 0 \\ 1 \end{pmatrix} u, \qquad \omega = 5 \ \text{rad/s},$$ an *unstable* pair of poles at $\pm\omega$. Discretize at $\eta = 0.01$ (ZOH).
+
+(a) Verify controllability, and design three controllers: pole placement at (i) $z = 0.995, 0.99$ (timid), (ii) $z = 0.9, 0.89$ (brisk), and (iii) LQR with $\bm{Q} = \mathop{\mathrm{\mathbf{diag}}}(100, 1)$, $\bm{R} = 1$. Report gains and closed-loop poles.
+
+(b) Simulate each from $\bm{x}_0 = (0.005, 0)$ (5 mm offset) with (independently) (1) input saturation $\left\lvert u \right\rvert \le 2$ and (2) measurement noise of standard deviation $10^{-4}$ on both states. Tabulate: settled or not, settling time, peak $\left\lvert u \right\rvert$, and RMS input in steady state.
+
+(c) Certify your LQR loop with a Lyapunov function: solve the Lyapunov equation for $\bm{Q}_{\text{lyap}} = \bm{I}$, verify $\bm{P} \succ 0$ and the descent along the simulated noisy trajectory in expectation, and report $\kappa(\bm{P})$.
+
+(d) Write a five-sentence design memo: which controller would you ship, and why --- citing your measurements.

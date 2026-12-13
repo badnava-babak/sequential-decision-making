@@ -1,0 +1,72 @@
+---
+title: 'Chapter 16: Model-Based RL & Planning'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+Model-free methods spend every environment interaction once; model-based methods invest interactions in a *model* and then mint unlimited imagined experience from it. This chapter develops the idea in three sizes --- Dyna's tabular replay of a learned model, Monte Carlo tree search's decision-time planning (Chapter 12's UCB, applied at every node of a tree), and learned-model MPC, where Chapter 11's identification feeds Chapter 6's receding-horizon controller directly. That last construction closes the loop the course opened in Chapter 1: with a learned model inside a planner, the boundary between "model-based RL" and "adaptive optimal control" is terminology. The honest costs get equal billing: model bias, compounding rollout error, and the planner's talent for *exploiting* its model's bugs.
+:::
+
+# [16.1]{.header-section-number} The two axes {#sec:ch16-axes}
+
+Every model-based method answers two questions:
+
+#### What is learned?
+
+Tabular transition counts (exact in the limit, no generalization); linear models $\hat{\bm{A}}, \hat{\bm{B}}$ (Chapter 11's least squares --- data-cheap, right when nearly true); neural *world models* (expressive, hungry, biased in ways that are hard to see). The supervision is honest --- next-state prediction is ordinary regression with real targets --- which is precisely the appeal after Chapter 14's bootstrap pathologies.
+
+#### When does planning happen?
+
+- **Background planning** (Dyna): between real steps, update the *same* value function with imagined transitions drawn from the model. Output: a policy/value, amortized over all states.
+
+- **Decision-time planning** (MCTS, MPC): from the *current* state, search forward now; act; discard most of the computation. Output: one good action, concentrated where it matters.
+
+# [16.2]{.header-section-number} Dyna: imagination as replay {#sec:ch16-dyna}
+
+Dyna-Q augments tabular Q-learning with a learned model and $n$ *planning steps* per real step: after each real transition (which also updates the model), sample $n$ previously-seen $(s, a)$ pairs, query the model for $(s', c)$, and apply the ordinary Q-learning backup to each. Real experience keeps the model honest; imagined experience propagates value at silicon speed instead of boot leather.
+
+The notebook's maze measures the trade: episodes-to-optimal drops steeply with $n$ (roughly $10\times$ fewer real episodes at $n = 50$ than $n = 0$), while wall-clock computation per real step grows linearly in $n$ --- the exact exchange rate between samples and FLOPs that motivates the whole enterprise. Two caveats carry over to every scale: *model errors propagate* (a wrong transition is rehearsed $n$ times --- Dyna-Q$+$ adds exploration bonuses for stale state--actions), and imagined data is *on-model*, not on-world.
+
+# [16.3]{.header-section-number} MCTS: UCB grows a tree {#sec:ch16-mcts}
+
+Decision-time planning for discrete actions, and the engine of the AlphaGo lineage. From the current state, repeat (thousands of times):
+
+1.  **Select:** descend the current tree, at each node choosing the child maximizing $\frac{W_i}{N_i} + c \sqrt{\ln N / N_i}$ --- UCB1 (Definition [12.3.2](../12-rl-foundations-bandits/notes.qmd#def:ch12-ucb)), treating each node's children as a bandit. Optimism steers simulation toward promising, under-visited lines.
+
+2.  **Expand:** add one new leaf.
+
+3.  **Rollout:** estimate the leaf's value by simulating to the end with a cheap default policy (uniform random suffices for tic-tac-toe).
+
+4.  **Backpropagate:** update $W, N$ along the path (minding whose move each node is, in adversarial games).
+
+Then act by visit count. Asymmetry is the point: unlike Chapter 3's uniform backward sweeps, the tree grows *where the bandit sends it* --- deep in critical lines, shallow in refuted ones. UCT provably converges to the minimax value ★, and the notebook verifies the endpoint exactly: against a perfect (exhaustive-minimax) opponent, MCTS with enough simulations never loses, from either side.
+
+#### The AlphaZero pattern ★.
+
+Replace the random rollout with a learned value network and bias selection by a learned policy prior ($P(s,a)$ inside the UCB bonus); use the search's improved move distribution as the training target for that same policy network. Search improves the network; the network sharpens the search --- generalized policy iteration (Chapter 3) with MCTS as the improvement operator. Self-play supplies the data.
+
+# [16.4]{.header-section-number} Learned-model MPC: the loop closes {#sec:ch16-mpc}
+
+For continuous control, decision-time planning already has a name --- Chapter 6. The model-based recipe is exactly the course's pieces snapped together: $$\text{excite \& collect (Ch.~11)} \;\to\; \text{least-squares } \hat{\bm{A}},
+  \hat{\bm{B}} \;\to\; \text{MPC with the learned model (Ch.~6)} \;\to\; \text{act,
+  re-measure, (optionally) re-identify.}$$ The notebook runs it on the double integrator: a few hundred noisy random-input transitions identify the dynamics to $10^{-3}$, and the learned-model MPC's closed-loop cost lands within a few percent of the true-model controller's, constraints respected. Two structural remarks:
+
+- **Feedback forgives model error.** Open-loop plans compound one-step errors over the horizon ($\epsilon \to H\epsilon$-ish, and worse for unstable plants); receding-horizon replanning re-anchors to the *measured* state every step --- Chapter 6's feedback-by-replanning is also the model-error firewall. This is why MPC is the natural consumer of learned models.
+
+- **This is adaptive control.** Identify-then-plan with re-identification *is* the self-tuning regulator of Chapter 11, with a constrained planner in place of a gain formula. Chapter 18 supplies the missing theory: how much exploration, and what regret, when the loop must learn safely.
+
+# [16.5]{.header-section-number} Model exploitation, and remedies {#sec:ch16-exploitation}
+
+An optimizer pointed at a model finds its bugs: any region where the learned model is optimistically wrong becomes an attractor for the planner --- imagined free energy, frictionless shortcuts, tic-tac-toe boards that never block. The stronger the planner, the worse the failure; this is the model-based analogue of Chapter 14's value inflation, with the same character (errors + optimization = systematic self-deception).
+
+Remedies, in increasing sophistication: **short horizons** (plan only where the model has data --- MPC's small $H$ is accidental protection); **replanning** (feedback re-anchors, as above); **ensembles** (plan against several models --- disagreement marks ignorance; pessimism over the ensemble prices it); **uncertainty-aware models** (Chapter 9's covariances, or learned variance heads, propagated through rollouts); and **posterior-sampling RL** ★ --- sample one plausible MDP from the posterior, plan in it, act, update: Thompson sampling (Chapter 12) lifted to full MDPs, exploration and model use unified in one Bayesian loop.
+
+# [16.6]{.header-section-number} Where this leaves the map {#sec:ch16-map}
+
+Pillar C is complete: value-based (Ch. 13--14), policy-based (Ch. 15), and model-based (this chapter) --- three currencies for the same purchase, freely convertible in modern systems (AlphaZero: model-based search training a policy; MBPO-style methods: world models feeding actor--critics; robotics stacks: learned models inside MPC with learned value terminal costs). What remains for the course is the fourth lens: dropping the *statistical* assumptions entirely and asking what is achievable against arbitrary --- even adversarial --- worlds. That is online learning, next.

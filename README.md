@@ -1,28 +1,33 @@
-# Sequential Decision Making: course website (preview)
+# Sequential Decision Making: Optimization, Control, and Reinforcement Learning
 
-A preview of the course website for *Sequential Decision Making: Optimization, Control, and
-Reinforcement Learning*. Only **Chapter 5 (LQR & LQG)** is published here.
+Course website: lecture notes, slides, worked Jupyter notebooks, and problem sets for all 19
+chapters, from dynamic programming and optimal control through reinforcement learning and online
+learning.
 
-**Live site:** https://badnava-babak.github.io/sdm-site-demo/
+**Live site:** https://badnava-babak.github.io/sequential-decision-making/
 
 ## How it's built
 
-The LaTeX sources stay the single source of truth. Each chapter is converted automatically:
+The LaTeX course sources, kept in a separate private repo, are the single source of truth.
+`scripts/build_site.py` generates every page here from them:
 
 | Source (course repo) | Site page |
 |---|---|
-| `notes/body.tex` | `chapters/<slug>/notes.qmd`, via pandoc and a Lua filter that turns theorems into numbered blocks and labels into cross-refs |
+| `notes/body.tex` | `chapters/<slug>/notes.qmd`: pandoc plus a Lua filter; numbering matches the PDF book exactly, and cross-references link across chapters |
 | `assignments/problems.tex` | `chapters/<slug>/problems.qmd` (solutions are stripped before conversion) |
-| `examples/*.ipynb` | rendered as a page from its saved outputs, with an "Open in Colab" badge |
-| notes, slides, pset | PDFs under `chapters/<slug>/pdf/` |
+| `README.md` | `chapters/<slug>/index.qmd` (chapter overview) |
+| `examples/*.ipynb` | rendered from saved outputs, with an "Open in Colab" badge |
+| notes, slides, pset | `chapters/<slug>/pdf/`; the complete book is in `pdf/all-notes.pdf` |
+| `syllabus/`, `projects/` | `syllabus/*.qmd`, `projects/*.qmd` |
 
 ```bash
-scripts/build_chapter.sh ../courses/sequential-decision-making 05-lqr-lqg   # regenerate pages
-quarto preview                                                              # local preview
-quarto publish gh-pages                                                     # deploy
+python3 scripts/build_site.py ../courses/sequential-decision-making   # regenerate everything
+quarto render && python3 scripts/check_site.py                       # build + link/solution checks
+quarto publish gh-pages                                              # deploy
 ```
 
-Requires [Quarto](https://quarto.org) (it bundles pandoc) and `latexmk` for the PDFs.
+Options: `--chapters 3,5` (only those chapters), `--no-pdf`, `--no-book`. Requires
+[Quarto](https://quarto.org) (it bundles pandoc), `latexmk`, and Python with PyYAML.
 
 ## License
 

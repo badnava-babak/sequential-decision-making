@@ -1,0 +1,63 @@
+---
+title: 'Problem Set 7: Trajectory Optimization'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/07_ilqr.ipynb`.*
+
+# Problem 1: Transcriptions on paper {#problem-1-transcriptions-on-paper .unnumbered}
+
+Consider $\min \sum_{k=0}^{H-1} \ell(\bm{x}_k,
+\bm{u}_k) + \ell_f(\bm{x}_H)$ s.t. $\bm{x}_{k+1} = f(\bm{x}_k, \bm{u}_k)$, $\bm{x}_0$ given.
+
+(a) Write the *single-shooting* NLP (variables, objective as a composition) and give the chain-rule expression for the gradient of the objective with respect to $\bm{u}_0$. Which products of Jacobians appear, and what happens to them when $f$ is expansive (spectral radius of $\partial_x f$ exceeding one)?
+
+(b) Write the *simultaneous* NLP: variables, defect constraints, and the sparsity pattern of the constraint Jacobian (draw or describe the block-banded structure).
+
+(c) For continuous-time dynamics $\dot{\bm{x}} = F(\bm{x}, \bm{u})$ on a mesh $t_0 < \dots < t_N$, write the *trapezoidal collocation* defect for one interval. What is the local discretization order, and what plays the role of $f$?
+
+# Problem 2: The iLQR backward pass ★ {#problem-2-the-ilqr-backward-pass .unnumbered}
+
+At stage $k$, iLQR minimizes the local quadratic model $$Q(\delta\bm{x}, \delta\bm{u}) = \tfrac12
+  \begin{pmatrix} \delta\bm{x} \\ \delta\bm{u} \end{pmatrix}^{\mathsf{T}}
+  \begin{pmatrix} \bm{Q}_{xx} & \bm{Q}_{xu} \\ \bm{Q}_{ux} & \bm{Q}_{uu} \end{pmatrix}
+  \begin{pmatrix} \delta\bm{x} \\ \delta\bm{u} \end{pmatrix}
+  + \bm{Q}_x^{\mathsf{T}}\delta\bm{x} + \bm{Q}_u^{\mathsf{T}}\delta\bm{u}$$ over $\delta\bm{u}$, where $\bm{Q}_{xx} = \ell_{xx} + \bm{A}^{\mathsf{T}}\bm{V}'_{xx} \bm{A}$, etc.
+
+(a) Derive the minimizer $\delta\bm{u}^\star = \bm{d} + \bm{K} \delta\bm{x}$ with $\bm{d} = -\bm{Q}_{uu}^{-1} \bm{Q}_u$, $\bm{K} = -\bm{Q}_{uu}^{-1} \bm{Q}_{ux}$, and the resulting value-model recursions for $(\bm{V}_x, \bm{V}_{xx})$.
+
+(b) Show that for exactly linear dynamics and quadratic cost, one iLQR iteration from *any* nominal trajectory returns the exact LQR optimum (i.e. iLQR $\supseteq$ Chapter 5).
+
+(c) Derive the predicted cost change $\Delta J(\alpha) = \alpha \sum_k \bm{d}_k^{\mathsf{T}}\bm{Q}_{u,k} + \tfrac{\alpha^2}{2} \sum_k \bm{d}_k^{\mathsf{T}}\bm{Q}_{uu,k} \bm{d}_k$ and explain how the actual-to-expected ratio is used as a trust-region diagnostic.
+
+# Problem 3: Defect duals are costates ★ {#problem-3-defect-duals-are-costates .unnumbered}
+
+Form the Lagrangian of the simultaneous NLP of Problem 1(b) with multipliers $\bm{\lambda}_{k+1}$ on the defects $\bm{x}_{k+1} - f(\bm{x}_k, \bm{u}_k)$.
+
+(a) Write the stationarity conditions with respect to $\bm{x}_k$ ($1 \le k \le H-1$), $\bm{x}_H$, and $\bm{u}_k$.
+
+(b) Show they are exactly the discrete adjoint system $\bm{\lambda}_k = \partial_x \ell(\bm{x}_k, \bm{u}_k)^{\mathsf{T}}+ \partial_x f(\bm{x}_k, \bm{u}_k)^{\mathsf{T}}\bm{\lambda}_{k+1}$, $\bm{\lambda}_H = \nabla\ell_f(\bm{x}_H)$, plus the discrete Hamiltonian-minimization condition $\partial_u \ell + (\partial_u f)^{\mathsf{T}}\bm{\lambda}_{k+1}
+        = {\bm{0}}$ --- i.e. Chapter 4's PMP, rediscovered as KKT.
+
+(c) Conclude: what does an NLP solver's dual solution for the defects tell you about the problem's sensitivity to a state perturbation at time $k$?
+
+# Problem 4: Coding: watching single shooting die {#problem-4-coding-watching-single-shooting-die .unnumbered}
+
+Take the scalar unstable system $x_{k+1} = 1.2\, x_k + u_k$, $x_0 = 1$, cost $\sum_{k=0}^{H-1} (x_k^2 + u_k^2) + x_H^2$.
+
+(a) Condense the problem to the single-shooting form and compute the Hessian of the objective in $\bm{u}$ explicitly (Problem 1 of Chapter 6's set gives the pattern). Report its condition number for $H \in \{10, 20, 40\}$.
+
+(b) Solve the problem both ways for $H = 40$ --- condensed (`scipy.optimize.minimize`, BFGS on the reduced objective) and simultaneous (SLSQP with defects) --- from the same zero initialization, and compare iterations/function evaluations and final cost against the exact Riccati answer.
+
+(c) Explain the observed difference using your condition numbers and the convergence theory of gradient methods (*Optimization Methods*, Ch. 7: rates degrade with conditioning).
+
+# Problem 5: Coding: hard torque limits, and honest failure {#problem-5-coding-hard-torque-limits-and-honest-failure .unnumbered}
+
+The example notebook's swing-up made torque *expensive*; now make it *limited*: $\left\lvert u \right\rvert \le u_{\max}$ via the squashing reparameterization $u = u_{\max} \tanh(v)$, optimizing $v$ (chain-rule the Jacobians; a Gauss--Newton treatment of the squashing curvature is fine).
+
+(a) Modify the notebook's iLQR accordingly and re-solve with $u_{\max} = 6$ (barely binding). Verify you recover essentially the unconstrained solution.
+
+(b) Now set $u_{\max} = 2$ (a hard multi-pump problem) and run from $10$ random initializations. Report, per run: converged cost, final angle, and whether the pendulum was *caught* at the top or *spun through*. Do not cherry-pick.
+
+(c) Based on (b), write a short paragraph of engineering guidance: why do hard input limits make trajectory optimization qualitatively harder, and name two practical remedies (with one sentence each) from the notes or literature.

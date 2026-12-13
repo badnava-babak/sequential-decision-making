@@ -1,0 +1,59 @@
+---
+title: 'Problem Set 11: Robust & Adaptive Control ★'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/11_robust_adaptive.ipynb`.*
+
+# Problem 1: Margins by computation {#problem-1-margins-by-computation .unnumbered}
+
+For the scalar plant $x_{t+1} = 1.1\, x_t + u_t$ with LQR weights $q = r = 1$:
+
+(a) Compute the DARE solution $p$, gain $k$, and closed-loop pole.
+
+(b) The actuator has an unknown multiplicative gain: the applied input is $\beta u_t$, $\beta > 0$. Compute exactly the interval of $\beta$ for which the loop $1.1 - 1.1\beta k / \dots$ --- i.e. $a - \beta b k$ --- remains stable, and compare with the classical LQR guarantee $\beta \in (1/2, \infty)$.
+
+(c) Now suppose the state is estimated by a (steady-state) Kalman filter with large measurement noise, and the same $\beta$ perturbs the input. Explain --- no computation required --- why the guaranteed interval can shrink dramatically, citing the correct result from the notes.
+
+# Problem 2: Small gain, used ★ {#problem-2-small-gain-used .unnumbered}
+
+A nominal discrete-time closed loop maps a disturbance signal $d$ entering at the plant input to the signal $z$ at the same point with $\ell_2$ gain $\gamma_{zd} = 2.5$ (computed, say, as an $H_\infty$ norm). The true plant differs from the nominal by a stable multiplicative perturbation of $\ell_2$ gain $\delta$ at that port.
+
+(a) Use the small-gain theorem to give the largest $\delta$ for which stability is *guaranteed*.
+
+(b) Your colleague measures the actual perturbation gain as $0.5$ and declares the system unsafe since $0.5 > 1/2.5 = 0.4$. What exactly does the theorem license you to conclude, and what not?
+
+(c) An engineer retunes the controller and reduces $\gamma_{zd}$ from $2.5$ to $1.2$, observing that nominal tracking performance got worse. Explain why this is expected, not accidental, using the $H_\infty$ design trade-off from the notes.
+
+# Problem 3: MRAC, extended ★ {#problem-3-mrac-extended .unnumbered}
+
+Consider the plant $\dot x = a x + b u$ with both $a, b$ unknown, $b \ge b_{\min} > 0$ known.
+
+(a) Re-derive the Lyapunov argument of the notes, verifying the cross-term cancellation line by line (matching condition, error dynamics, $V$, $\dot V$).
+
+(b) Show that $\dot V = -a_m e^2$ does *not* by itself imply $e \to 0$, and state the role of Barbalat's lemma (what regularity of $\dot e$ is used, and why it holds here).
+
+(c) Suppose a bounded disturbance $d(t)$, $\left\lvert d \right\rvert \le D$, adds to the plant input. Show that the same $V$ now satisfies $\dot V \le -a_m e^2 + \left\lvert b \right\rvert\, \left\lvert e \right\rvert\, D$ (adjust constants to your convention), conclude only *boundedness* of $e$ (an ISS flavor), and explain the parameter-drift risk this opens and one standard fix.
+
+# Problem 4: Identifiability accounting {#problem-4-identifiability-accounting .unnumbered}
+
+Data is collected from $x_{t+1} = a x_t + b u_t + w_t$ under the exact feedback $u_t = -k x_t$ (no dither, no setpoint changes).
+
+(a) Show that for any $\lambda$, the parameters $(a + \lambda k,\ b - \lambda)$ produce *identical* data distributions, and conclude what set of $(\hat a, \hat b)$ least squares can converge to.
+
+(b) An engineer proposes: "identify during normal operation, but the reference changes occasionally, so we're fine." Under $u_t = -k x_t + k_r r_t$ with a piecewise- constant $r_t$ taking two values, is $(a, b)$ identifiable? Give the regressor-rank argument.
+
+(c) Quantify the dither trade-off: with $u_t = -k x_t + \varepsilon \nu_t$ ($\nu_t$ white, unit variance), the identification error after $T$ samples scales like $\sigma_w / (\varepsilon \sqrt{T})$ in the direction the feedback hides, while the added regulation cost is $O(\varepsilon^2)$. Sketch why both scalings hold, and derive the $\varepsilon$ minimizing (error$^2$ + cost) for fixed $T$ --- the exploration trade-off in one formula.
+
+# Problem 5: Coding: a self-tuning regulator, honestly evaluated {#problem-5-coding-a-self-tuning-regulator-honestly-evaluated .unnumbered}
+
+Implement a certainty-equivalence adaptive controller for the notebook's 2-state oscillator with *unknown* $(\bm{A}, \bm{B})$: at each step, update RLS estimates $(\hat{\bm{A}}_t, \hat{\bm{B}}_t)$, redesign the LQR gain for the estimates every $N_{\rm
+redesign} = 50$ steps, and add dither $\varepsilon \nu_t$ with $\varepsilon = 0.1$.
+
+(a) Run from an initial estimate equal to $\hat{\bm{A}}_0 = \bm{I}$, $\hat{\bm{B}}_0 =
+        (0, 0.3)^{\mathsf{T}}$ (wrong). Plot: state norm, parameter error, and the applied gain over time. Report whether the loop survives the ignorant transient.
+
+(b) Compare three dither levels $\varepsilon \in \{0, 0.1, 0.5\}$ on two metrics: parameter error at $T = 4000$, and cumulative regulation cost against the oracle LQR (known true model). Present as a small table.
+
+(c) Write a five-sentence lab memo relating your table to (i) the closed-loop identifiability trap, (ii) the exploration trade-off of Problem 4(c), and (iii) what a principled version of this loop would need (pointer: Chapter 18).

@@ -1,0 +1,55 @@
+---
+title: 'Problem Set 13: Model-Free Prediction & Control (Tabular)'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/13_tabular_rl.ipynb`.*
+
+# Problem 1: Targets and their properties {#problem-1-targets-and-their-properties .unnumbered}
+
+Consider estimating $V^\pi(s)$ for a fixed policy from experience.
+
+(a) Show the MC target $G_t$ is unbiased for $V^\pi(s_t)$, and the TD(0) target $c_t + \gamma V(s_{t+1})$ is biased unless $V= V^\pi$ at the successor.
+
+(b) Give the exact variance decomposition intuition: why does the MC target's variance grow with the remaining horizon while the TD target's does not?
+
+(c) The $n$-step target interpolates: $G^{(n)}_t = \sum_{k=0}^{n-1} \gamma^k c_{t+k} + \gamma^n V(s_{t+n})$. State the bias/variance trend in $n$, and how TD($\lambda$)'s geometric mixture relates to picking a single $n$.
+
+# Problem 2: Robbins--Monro, concretely ★ {#problem-2-robbinsmonro-concretely .unnumbered}
+
+Consider the scalar iteration $x_{t+1} = x_t + \alpha_t (\mu - x_t + \eta_t)$ with i.i.d. zero-mean, unit-variance noise $\eta_t$ (estimating a mean by stochastic approximation).
+
+(a) For constant $\alpha_t = \alpha \in (0, 1)$: show ${\mathbb{E}}x_t \to \mu$ but $\mathop{\mathrm{Var}}(x_t) \to \frac{\alpha}{2 - \alpha}$ --- convergence *in expectation* with a persistent noise floor.
+
+(b) For $\alpha_t = 1/t$: identify $x_t$ in closed form and conclude almost-sure convergence. Which Robbins--Monro condition does each of $\alpha_t = 1/t^2$ and $\alpha_t = 1/\sqrt{t}$ violate or satisfy, and what goes wrong / remains true?
+
+(c) Explain in two sentences why deep-RL practice nevertheless uses (small) constant step sizes.
+
+# Problem 3: On-policy vs. off-policy, sharpened {#problem-3-on-policy-vs.-off-policy-sharpened .unnumbered}
+
+(a) For the cliff walk with $\varepsilon$-greedy behavior at fixed $\varepsilon$, explain *quantitatively* why the cliff-hugging path is bad for the behavior policy: compute the expected per-traversal catastrophe probability along $k$ cells of cliff edge (three exposed moves per cell, one fatal direction), and the resulting expected cost comparison against a path one row up, for $\varepsilon = 0.1$ and $k = 11$.
+
+(b) What does SARSA converge to at *fixed* $\varepsilon$? State the fixed point in Bellman-operator language, and why it is exactly the right answer to a question Q-learning does not ask.
+
+(c) Expected SARSA replaces the sampled next action by its expectation: target $= c + \gamma\sum_{a'} \pi(a' \mid s')\, Q(s', a')$. What does this buy, and which of SARSA/Q-learning does it become as $\varepsilon \to 0$?
+
+# Problem 4: Q-learning's fine print ★ {#problem-4-q-learnings-fine-print .unnumbered}
+
+(a) *Maximization bias.* Suppose at some state all true action values are $0$ but estimates carry independent zero-mean noise. Show ${\mathbb{E}}[\max_a \hat Q(s, a)] > 0$ (for rewards; for costs, ${\mathbb{E}}[\min] < 0$) and explain how this biases Q-learning's targets. Sketch *double Q-learning* and why it removes the bias.
+
+(b) *The visitation hypothesis.* Construct a small MDP + behavior policy where Q-learning converges confidently to a suboptimal greedy policy because a state is never visited. Why does this not contradict Theorem [13.3.1](notes.qmd#thm:ch13-convergence)?
+
+(c) In the notebook's cliff walk, which states are chronically under-visited by the $\varepsilon$-greedy behavior, and what symptom would you expect in the learned $Q$ there?
+
+# Problem 5: Coding: schedules, traces, and a stochastic cliff {#problem-5-coding-schedules-traces-and-a-stochastic-cliff .unnumbered}
+
+Modify the notebook's cliff walk so that every move slips sideways with probability $0.1$ (wind), making the environment stochastic.
+
+(a) Recompute the DP optimum for the windy cliff (build the tensors; Chapter 3 machinery). Does the optimal path still hug the cliff? Report $V^\star(\text{start})$.
+
+(b) Compare TD(0) and MC prediction of the safe policy *now* (100 seeds): with real stochasticity, which estimator has the larger spread at 50 episodes, and does the deterministic notebook's ranking survive?
+
+(c) Run Q-learning with three step-size schedules --- constant $0.1$, $1/N(s,a)$, and $1/N(s,a)^{0.6}$ --- for 5000 episodes, 10 seeds. Report final $\left\lVert Q- Q^\star \right\rVert_\infty$ over visited pairs and the online cost. Which schedule wins on each metric, and how does this illustrate Problem 2?
+
+(d) Implement SARSA($\lambda$) with eligibility traces ($\lambda \in \{0, 0.5, 0.9\}$) and report learning curves. Where does $\lambda$ help most, and why (think of the 17-step propagation from the notebook)?

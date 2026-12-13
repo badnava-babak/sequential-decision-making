@@ -1,6 +1,7 @@
 ---
-title: "Problem Set 5: LQR & LQG"
+title: 'Problem Set 5: LQR & LQG'
 ---
+
 {{< include /_macros.qmd >}}
 
 *Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/05_lqr_lqg.ipynb`.*
@@ -27,9 +28,9 @@ For the discretized cart-pole of the example notebook (reuse its $\bm{A}, \bm{B}
 
 # Problem 3: Certainty equivalence and its limits {#problem-3-certainty-equivalence-and-its-limits .unnumbered}
 
-Take the scalar system $x_{t+1} = x_t + u_t + w_t$, $w_t \sim \mathcal{N}(0, \sigma^2)$ i.i.d., with infinite-horizon average cost $\lim_{T} \frac1T \mathbb{E}\sum_{t<T} (x_t^2 + u_t^2)$.
+Take the scalar system $x_{t+1} = x_t + u_t + w_t$, $w_t \sim \mathcal{N}(0, \sigma^2)$ i.i.d., with infinite-horizon average cost $\lim_{T} \frac1T {\mathbb{E}}\sum_{t<T} (x_t^2 + u_t^2)$.
 
-(a) Solve the DARE ($a = b = q = r = 1$) and give the optimal gain $k$ and the optimal average cost as a function of $\sigma^2$ (Proposition 5.5).
+(a) Solve the DARE ($a = b = q = r = 1$) and give the optimal gain $k$ and the optimal average cost as a function of $\sigma^2$ (Proposition [5.4.1](notes.qmd#prop:ch5-ce)).
 
 (b) Now impose the constraint $\left\lvert u_t \right\rvert \le 1$ and let $\sigma$ grow. Explain qualitatively why the certainty-equivalent controller (apply $-k x$, clipped to $[-1,1]$) is no longer optimal, and describe one feature a better policy would have.
 

@@ -1,0 +1,75 @@
+---
+title: 'Chapter 7: Trajectory Optimization'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](07_ilqr.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+How to compute optimal trajectories for **nonlinear** systems at practical scale — the
+numerical engine behind rocket landings, legged locomotion, and nonlinear MPC. We organize the
+zoo along one axis: **what the optimizer's variables are**. Indirect methods discretize the PMP
+conditions; **direct methods** transcribe the problem into a nonlinear program — single/multiple
+**shooting** (variables: controls) vs. **collocation** (variables: controls *and* states, dynamics
+as constraints), solved with the prerequisite course's NLP machinery. The chapter's centerpiece
+is **iLQR/DDP** ★: iterate — linearize dynamics, quadratize cost, solve the resulting LQR
+backward pass (Chapter 5 verbatim), roll forward with a line search — Newton's method organized
+by dynamic programming. A pendulum swing-up is solved by iLQR from scratch and cross-checked
+against a collocation transcription.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Classify trajectory-optimization methods (indirect vs. direct; shooting vs. collocation)
+   and predict their failure modes (BVP sensitivity, shooting instability, mesh accuracy).
+
+2. Transcribe an optimal control problem into an NLP by **multiple shooting** and by **direct
+   collocation** (Hermite–Simpson / trapezoidal), including defect constraints.
+
+3. Derive the **iLQR backward pass** ★ from the LQ approximation of the Bellman backup, and
+   explain the roles of the feedforward and feedback terms and of regularization/line search.
+
+4. Implement iLQR from scratch and diagnose its convergence (cost descent, expected-vs-actual
+   improvement ratio).
+
+5. Explain how trajectory optimization plugs into nonlinear MPC (re-solve each step, warm
+   start) and into learned-model planning (Chapter 16).
+
+## Prerequisites
+
+- Ch. 4 (PMP, why BVPs), Ch. 5 (LQR backward pass), Ch. 6 (receding horizon).
+- *Optimization Methods* Ch. 7–8, 14 (Newton methods, NLP/SQP).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](07_ilqr.ipynb){download="07_ilqr.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/07-trajectory-optimization/07_ilqr.ipynb) |
+
+## Reading
+
+- Betts, *Practical Methods for Optimal Control*, Ch. 3–4.
+- Kelly, "An Introduction to Trajectory Optimization" (SIAM Review 2017).
+- Tassa, Erez & Todorov, "Synthesis and stabilization of complex behaviors through online
+  trajectory optimization" (iLQG paper).

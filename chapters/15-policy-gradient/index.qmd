@@ -1,0 +1,76 @@
+---
+title: 'Chapter 15: Policy Gradient & Actor–Critic'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](15_policy_gradient.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The other route through model-free RL: parameterize the **policy** and ascend its expected
+return by stochastic gradient — no Bellman bootstrap in the objective, hence no deadly triad
+(and a different bill: variance and sample cost). We derive the **score-function estimator**
+and **REINFORCE**, prove the **policy-gradient theorem** ★, and develop the variance-control
+stack that makes the idea practical: **baselines** (provably unbiased; the variance-optimal
+scalar baseline derived and *measured* — the notebook's variance-vs-b parabola bottoms out
+exactly at the theory value), **advantage estimation** and **actor–critic** (GAE), and trust
+regions — natural gradient, TRPO ★, and **PPO's clipped surrogate**, built and run on
+CartPole. Connections stitched: REINFORCE is Ch. 11's dither made rigorous, the critic is
+Ch. 13's TD machinery in a supporting role, and PPO's clip is a poor-man's trust region from
+*Optimization Methods*.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Derive the score-function (likelihood-ratio) gradient estimator and REINFORCE.
+2. State and prove the **policy-gradient theorem** ★; explain why the state distribution's
+   gradient does not appear.
+
+3. Prove baselines leave the gradient unbiased; derive the variance-optimal scalar baseline
+   and verify it empirically.
+
+4. Implement REINFORCE (± baseline), an advantage actor–critic, and **PPO-clip** in PyTorch;
+   read clipped-fraction and entropy diagnostics.
+
+5. Explain natural gradient/TRPO's invariance motivation and how PPO approximates the trust
+   region ★.
+
+## Prerequisites
+
+- Ch. 13–14 (TD/critics), Ch. 12 (exploration), *Optimization Methods* Ch. 7/11 (SGD),
+  Ch. 8/14 (trust regions).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](15_policy_gradient.ipynb){download="15_policy_gradient.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/15-policy-gradient/15_policy_gradient.ipynb) |
+
+## Reading
+
+- Sutton & Barto, *Reinforcement Learning: An Introduction*, Ch. 13.
+- Schulman et al., "Proximal Policy Optimization Algorithms" (2017); "High-Dimensional
+  Continuous Control Using Generalized Advantage Estimation" (2016).
+
+- Sutton, McAllester, Singh & Mansour, "Policy gradient methods for RL with function
+  approximation" (1999) ★.

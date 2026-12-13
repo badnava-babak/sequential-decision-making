@@ -1,0 +1,93 @@
+---
+title: 'Chapter 6: Model Predictive Control'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+LQR is exact but blind to constraints; real actuators saturate and real states must stay in safe sets. Model predictive control handles constraints the honest way: at every step, solve a finite-horizon constrained optimal control problem --- for linear systems a quadratic program, straight from the prerequisite course --- apply only the first move, then measure and re-solve. This *receding-horizon* scheme turns a trajectory optimizer into a feedback policy. The subtlety is what truncating the horizon does to stability, and the fix --- a terminal cost that over-approximates the tail, canonically the LQR value function of Chapter 5 --- is one of the tidiest theorems in control ★. We close with the practical repertoire: soft constraints, horizon selection, robust/tube MPC, and explicit MPC.
+:::
+
+# [6.1]{.header-section-number} Why LQR is not enough {#sec:ch6-why}
+
+Apply Chapter 5's LQR gain to a cart-pole with a $25\,$N actuator limit and a large tilt: the commanded force exceeds the limit, the real system receives a clipped input the design never anticipated, and the region of attraction shrinks --- sometimes catastrophically (Problem Set 5, Problem 2 measured this). Constraints are not a perturbation; they change the optimal policy's *structure*. The stochastic-LQR shortcut fails too: certainty equivalence (Proposition [5.4.1](../05-lqr-lqg/notes.qmd#prop:ch5-ce)) is an LQ theorem, and with constraints the optimal action genuinely depends on the noise and on how close the constraints loom.
+
+The honest treatment optimizes *with the constraints in the model*: []{#eq:ch6-ftocp}$$\begin{aligned}
+    \mathop{\mathrm{minimize}}_{\bm{u}_{0:H-1},\, \bm{x}_{1:H}}\quad
+      & \sum_{k=0}^{H-1} \bigl( \bm{x}_k^{\mathsf{T}}\bm{Q} \bm{x}_k + \bm{u}_k^{\mathsf{T}}\bm{R} \bm{u}_k \bigr)
+        + \bm{x}_H^{\mathsf{T}}\bm{P} \bm{x}_H \\
+    \text{subject to}\quad\quad
+      & \bm{x}_{k+1} = \bm{A} \bm{x}_k + \bm{B} \bm{u}_k, \qquad k = 0, \dots, H-1, \\
+      & \bm{x}_k \in \mathcal{X}, \quad \bm{u}_k \in \mathcal{U}, \qquad \bm{x}_H \in
+        \mathcal{X}_f, \\
+      & \bm{x}_0 = \bm{x} \ \ \text{(the measured state)} .
+  \end{aligned}
+ \tag{6.1}$$ With polyhedral (or box) sets $\mathcal{X}, \mathcal{U}, \mathcal{X}_f$ this is a *quadratic program* --- convex, structured, reliably solvable (*Optimization Methods*, Ch. 5). The terminal weight $\bm{P}$ and set $\mathcal{X}_f$ look like bookkeeping; Section [6.4](#sec:ch6-stability) shows they carry the stability theory.
+
+# [6.2]{.header-section-number} Receding horizon: plan, apply one move, repeat {#sec:ch6-receding}
+
+::: {#def:ch6-mpc .thm-block .thm-definition}
+**Definition 6.2.1** (MPC policy). At each time $t$: measure $\bm{x}_t$; solve [(6.1)](#eq:ch6-ftocp) with $\bm{x}_0 = \bm{x}_t$; apply the first optimal input, $\pi_{\text{MPC}}(\bm{x}_t) := \bm{u}_0^\star(\bm{x}_t)$; discard the rest of the plan; repeat at $t + 1$.
+:::
+
+MPC is Chapter 3's $k$-step lookahead policy with the terminal value $\bm{x}^{\mathsf{T}}\bm{P} \bm{x}$ in place of $0$ --- Problem Set 3 already measured how much that terminal choice matters. Three readings of the scheme:
+
+- **Where the feedback comes from.** Each plan is open-loop, but the *applied policy* is a function of the measured state, refreshed every step. Re-solving is the feedback mechanism --- disturbances and model errors are absorbed at the next measurement. (Proposition [1.4.1](../01-introduction/notes.qmd#prop:ch1-feedback)'s gap between plans and policies is closed by re-planning.)
+
+- **It is a nonlinear policy from linear ingredients.** The QP's solution map $\bm{x} \mapsto \bm{u}_0^\star(\bm{x})$ is piecewise affine: LQR-like near the origin (no constraints active), qualitatively different where constraints bind. MPC computes, on demand, the constrained-DP policy that has no closed form.
+
+- **Cost of doing business.** One QP per sample time. For moderate sizes this is microseconds-to-milliseconds (structure-exploiting solvers; the QP's block-tridiagonal KKT system is the Riccati recursion's sparsity pattern) --- MPC runs on engine-control units and drone autopilots, not just chemical plants.
+
+# [6.3]{.header-section-number} Feasibility {#sec:ch6-feasibility}
+
+A QP can be *infeasible*: from some states, no input sequence keeps the trajectory in $\mathcal{X}$. Two distinct issues:
+
+- **Fundamental:** the state is simply beyond rescue (a cart-pole tilted too far under a force limit). No controller fixes this; the honest object is the *feasible region* of [(6.1)](#eq:ch6-ftocp), which shrinks as constraints tighten.
+
+- **Artifactual:** the state is rescuable, but not within $H$ steps into $\mathcal{X}_f$, or a disturbance pushed the trajectory slightly out of $\mathcal{X}$. Standard repair: *soften* state constraints with slacks, $\bm{x}_k \in \mathcal{X} \oplus \text{slack}$, penalizing slack linearly with a weight large enough that slacks stay zero when the hard problem is feasible (an exact-penalty argument --- *Optimization Methods*, Ch. 6). Input constraints stay hard (actuators physically saturate).
+
+*Recursive feasibility* ★ --- feasible now $\Rightarrow$ feasible at the next step, in closed loop --- does not come free; it is engineered, via the terminal set, and it is the first half of the stability argument below.
+
+# [6.4]{.header-section-number} Stability: the terminal ingredients ★ {#sec:ch6-stability}
+
+Truncating the horizon forfeits the automatic stability of Theorem [5.3.1](../05-lqr-lqg/notes.qmd#thm:ch5-are): greedy $H$-step plans with a careless terminal cost can enter limit cycles or diverge. The repair formalizes "make the terminal cost an honest summary of the tail."
+
+::: {#thm:ch6-stability .thm-block .thm-theorem}
+**Theorem 6.4.1** (MPC stability ★). Suppose (i) $\mathcal{X}_f \subseteq \mathcal{X}$ is invariant under a local controller $\kappa(\bm{x})$ with $\kappa(\bm{x}) \in \mathcal{U}$ on $\mathcal{X}_f$, and (ii) the terminal cost $F(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{P} \bm{x}$ is a control-Lyapunov function on $\mathcal{X}_f$ for that controller: $$F\bigl(\bm{A} \bm{x} + \bm{B}\, \kappa(\bm{x})\bigr) - F(\bm{x})
+  \;\le\; -\, \bm{x}^{\mathsf{T}}\bm{Q} \bm{x} - \kappa(\bm{x})^{\mathsf{T}}\bm{R}\, \kappa(\bm{x})
+  \qquad \forall\, \bm{x} \in \mathcal{X}_f .$$ Then, for every initial state where [(6.1)](#eq:ch6-ftocp) is feasible, the closed-loop MPC system is recursively feasible and asymptotically stable, and the optimal value $V_H(\bm{x})$ of [(6.1)](#eq:ch6-ftocp) is a Lyapunov function for the closed loop.
+:::
+
+::: {.proof name="Proof sketch ★"}
+Let $(\bm{u}_0^\star, \dots, \bm{u}_{H-1}^\star)$ be optimal at $\bm{x}$, landing at $\bm{x}_H^\star \in \mathcal{X}_f$. At the next state $\bm{x}^+ = \bm{A} \bm{x} + \bm{B}
+\bm{u}_0^\star$, the *shifted* sequence $(\bm{u}_1^\star, \dots, \bm{u}_{H-1}^\star,
+\kappa(\bm{x}_H^\star))$ is feasible (invariance of $\mathcal{X}_f$ gives the last step --- this is recursive feasibility), and its cost is $V_H(\bm{x}) - \ell(\bm{x}, \bm{u}_0^\star) + \bigl[ F(\text{next terminal}) -
+F(\bm{x}_H^\star) + \ell(\bm{x}_H^\star, \kappa(\bm{x}_H^\star)) \bigr]$, whose bracket is $\le 0$ by (ii). Optimality at $\bm{x}^+$ then gives $V_H(\bm{x}^+) \le V_H(\bm{x}) - \ell(\bm{x}, \bm{u}_0^\star)$: the value decreases by the stage cost --- a Lyapunov descent (Chapter 8 formalizes the Lyapunov side).
+:::
+
+#### The canonical choice.
+
+Take $\bm{P}$ = the DARE solution and $\kappa(\bm{x}) = -\bm{K} \bm{x}$ (Chapter 5): condition (ii) holds *with equality* by the Riccati equation, and $\mathcal{X}_f$ = any sublevel set of $F$ small enough that the LQR controller respects $\mathcal{X}, \mathcal{U}$ inside it. The design recipe in one line: *MPC handles the constrained transient; LQR certifies the unconstrained endgame.* In practice many deployments run $\mathcal{X}_f = {\mathbb{R}}^n$ with $\bm{P}$ from the DARE and a generous $H$, trading the certificate for simplicity; the theorem is what tells you which ingredients that gamble is waiving.
+
+#### Horizon length.
+
+Longer $H$: larger feasible region, performance closer to the infinite-horizon optimum, more computation. Shorter $H$: cheap, but myopic --- with a bad terminal cost, potentially unstable (Problem Set 3's $k = 1$ disaster). With the DARE terminal cost the LQ part is *exactly* infinite-horizon and $H$ only needs to cover the constrained transient --- the notebook measures this: performance saturates at remarkably small $H$.
+
+# [6.5]{.header-section-number} Beyond the nominal: robust and explicit MPC {#sec:ch6-robust}
+
+#### Robust / tube MPC.
+
+With disturbances $\bm{w} \in \mathcal{W}$, guaranteeing constraints requires planning for the worst case. *Tube MPC* splits the controller: plan a nominal trajectory with *tightened* constraints $\mathcal{X} \ominus \mathcal{E}$, $\mathcal{U} \ominus \bm{K} \mathcal{E}$, and wrap an ancillary feedback $\bm{u} = \bm{u}^{\text{nom}} + \bm{K} (\bm{x} - \bm{x}^{\text{nom}})$ that confines the true state to a tube $\mathcal{E}$ (a robust invariant set for the error dynamics) around the plan. The price of robustness is paid in tightened constraints --- visible, budgetable conservatism. (Chance-constrained MPC prices disturbances probabilistically instead; *Optimization Methods*, Ch. 15.)
+
+#### Explicit MPC.
+
+The QP solution map is piecewise affine on polyhedral regions, so for small problems one can precompute the entire policy offline and reduce the online work to a lookup --- attractive for microsecond loops; the region count grows quickly with dimension and horizon, so its niche is small, fast systems.
+
+# [6.6]{.header-section-number} Where MPC sits in this course {#sec:ch6-place}
+
+MPC closes the loop the chapter map promised: Chapter 4's trajectory optimization made feedback-free plans; Chapter 5 gave exact feedback without constraints; MPC re-solves trajectories to get *constrained feedback*. Chapter 7 supplies the nonlinear trajectory engine (iLQR/collocation) that turns this chapter's QPs into nonlinear MPC; and Chapter 16 returns to the receding-horizon pattern with *learned* dynamics --- at which point the line between model-based RL and MPC is essentially terminological.

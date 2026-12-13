@@ -1,0 +1,94 @@
+---
+title: 'Chapter 9: State Estimation & Filtering'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+Every policy in this course wants the state; every sensor delivers something less. This chapter builds the machinery in between. Observers stabilize the estimation error by output injection --- pole placement on the dual system, cashing in Chapter 8's duality. The Kalman filter is then derived properly: as exact Bayesian inference for linear-Gaussian models, and as the best *linear* estimator whenever noises merely have known second moments --- the two derivations delimiting precisely what is optimal when. Nonlinearity forces approximation, and we develop the standard ladder --- extended KF (linearize), unscented KF (propagate sigma points), particle filter (propagate samples) --- with honest guidance about where each rung breaks. The estimate-plus-covariance is Chapter 1's *belief state* made concrete, and the innovation sequence is every filter's pulse: white when healthy, colored when the model lies.
+:::
+
+# [9.1]{.header-section-number} Observers: feedback for estimation {#sec:ch9-observers}
+
+Copy the plant and correct the copy by the measurement surprise:
+
+::: {#def:ch9-observer .thm-block .thm-definition}
+**Definition 9.1.1** (Luenberger observer). For $\bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t$, $\bm{y}_t = \bm{C} \bm{x}_t$, the *observer* with gain $\bm{L}$ is $$\hat{\bm{x}}_{t+1} \;=\; \bm{A} \hat{\bm{x}}_t + \bm{B} \bm{u}_t
+  + \bm{L} \bigl( \bm{y}_t - \bm{C} \hat{\bm{x}}_t \bigr).$$
+:::
+
+The error $\bm{e}_t = \bm{x}_t - \hat{\bm{x}}_t$ obeys the autonomous dynamics []{#eq:ch9-errordyn}$$\bm{e}_{t+1} = (\bm{A} - \bm{L} \bm{C})\, \bm{e}_t :
+ \tag{9.1}$$ estimation is *feedback design on the error system*. By Chapter 8's duality, the spectrum of $\bm{A} - \bm{L} \bm{C}$ is placeable anywhere iff $(\bm{A}, \bm{C})$ is observable --- observer design *is* pole placement for $(\bm{A}^{\mathsf{T}}, \bm{C}^{\mathsf{T}})$. Fast observer poles mean fast error decay but large $\bm{L}$, which amplifies measurement noise: the same aggression trade as Chapter 8, on the dual side. The Kalman filter is precisely the observer whose gain prices this trade optimally against the noise statistics.
+
+# [9.2]{.header-section-number} The Kalman filter, rigorously {#sec:ch9-kf}
+
+Now add noise: $\bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t + \bm{w}_t$, $\bm{y}_t = \bm{C} \bm{x}_t + \bm{v}_t$, with $\bm{w}_t \sim ({\bm{0}}, \bm{W})$, $\bm{v}_t \sim ({\bm{0}}, \bm{V})$, independent across time and of each other.
+
+## [9.2.1]{.header-section-number} Derivation 1: recursive Bayes (linear-Gaussian) ★
+
+If additionally $\bm{w}, \bm{v}$ and the prior are Gaussian, the conditional distribution of $\bm{x}_t$ given measurements $\bm{y}_{1:t}$ *stays Gaussian*, so tracking it requires only a mean and covariance. Two facts drive the recursion:
+
+- **Propagation** keeps Gaussians Gaussian: $\hat{\bm{x}}^-_{t+1} = \bm{A} \hat{\bm{x}}_t + \bm{B} \bm{u}_t$, $\bm{\Sigma}^-_{t+1} = \bm{A} \bm{\Sigma}_t \bm{A}^{\mathsf{T}}+ \bm{W}$.
+
+- **Gaussian conditioning**: if $(\bm{x}, \bm{y})$ are jointly Gaussian, then ${\mathbb{E}}[\bm{x} \mid \bm{y}] = {\mathbb{E}}\bm{x} + \mathop{\mathrm{Cov}}(\bm{x}, \bm{y}) \mathop{\mathrm{Cov}}(\bm{y})^{-1}
+      (\bm{y} - {\mathbb{E}}\bm{y})$. Applied to $(\bm{x}_{t+1}, \bm{y}_{t+1})$ under the predictive distribution, this yields exactly the correction step with gain []{#eq:ch9-gain}$$\bm{L}_{t+1} = \bm{\Sigma}^-_{t+1} \bm{C}^{\mathsf{T}}
+        \bigl( \bm{C} \bm{\Sigma}^-_{t+1} \bm{C}^{\mathsf{T}}+ \bm{V} \bigr)^{-1},
+   \tag{9.2}$$ and posterior covariance $(\bm{I} - \bm{L}_{t+1} \bm{C})\, \bm{\Sigma}^-_{t+1}$.
+
+Under Gaussian assumptions the Kalman filter is therefore *exactly* the Bayes filter --- no linear-estimator restriction needed --- and $(\hat{\bm{x}}_t, \bm{\Sigma}_t)$ *is* the belief state: a finite-dimensional sufficient statistic for the whole measurement history. This is the miracle that makes LQG (Theorem [5.6.1](../05-lqr-lqg/notes.qmd#thm:ch5-separation)) tractable, and it is special: outside linear-Gaussian models the belief is an infinite-dimensional object (hence Sections [9.3](#sec:ch9-nonlinear)--[9.4](#sec:ch9-pf)).
+
+## [9.2.2]{.header-section-number} Derivation 2: MMSE orthogonality (no Gaussians) ★
+
+Drop Gaussianity: assume only the stated means and covariances. Seek the *linear* estimator $\hat{\bm{x}} = \hat{\bm{x}}^- + \bm{L} (\bm{y} - \bm{C} \hat{\bm{x}}^-)$ minimizing ${\mathbb{E}}\left\lVert \bm{x} - \hat{\bm{x}} \right\rVert^2$. The optimality condition is the *orthogonality principle*: the error must be uncorrelated with the data, ${\mathbb{E}}[(\bm{x} - \hat{\bm{x}})(\bm{y} - \bm{C} \hat{\bm{x}}^-)^{\mathsf{T}}] = {\bm{0}}$. Expanding gives exactly the gain [(9.2)](#eq:ch9-gain). Conclusion: the same recursion is the *best linear* filter for arbitrary second-order noise, and the best filter outright under Gaussianity. (Projection onto a subspace, orthogonality, normal equations --- this is least squares from *Optimization Methods*, Ch. 5, running recursively.)
+
+## [9.2.3]{.header-section-number} Duality, convergence, and diagnostics
+
+Eliminating $\bm{L}$ turns the covariance propagation into a Riccati recursion in $\bm{\Sigma}^-$ --- Chapter 5's DARE for the dual data $(\bm{A}^{\mathsf{T}}, \bm{C}^{\mathsf{T}}, \bm{W}, \bm{V})$. Theorem [5.3.1](../05-lqr-lqg/notes.qmd#thm:ch5-are) transfers: if $(\bm{A}, \bm{C})$ is detectable and $(\bm{A}, \bm{W}^{1/2})$ stabilizable, $\bm{\Sigma}^-_t$ converges to the unique stabilizing solution and the steady-state filter has stable error dynamics $(\bm{I} - \bm{L} \bm{C})\bm{A}$.
+
+Two runtime diagnostics matter in practice (both exercised in the notebook):
+
+- **Innovation whiteness.** Under a correct model, the innovations $\bm{\nu}_t = \bm{y}_t - \bm{C} \hat{\bm{x}}^-_t$ are zero-mean, white, with covariance $\bm{S}_t = \bm{C} \bm{\Sigma}^-_t \bm{C}^{\mathsf{T}}+ \bm{V}$. Colored innovations are the earliest symptom of model error (Problem Set 5 used this to detect a wrong pole length).
+
+- **Covariance consistency.** The filter's own claimed uncertainty should match reality: the normalized squared error $\bm{e}_t^{\mathsf{T}}\bm{\Sigma}_t^{-1} \bm{e}_t$ should average to $n$ (a $\chi^2_n$ variable). A filter that is *confident and wrong* (average $\gg n$) is worse than a noisy one, because downstream controllers trust $\bm{\Sigma}$.
+
+# [9.3]{.header-section-number} Nonlinear filtering I: EKF and UKF {#sec:ch9-nonlinear}
+
+For $\bm{x}_{t+1} = f(\bm{x}_t, \bm{u}_t) + \bm{w}_t$, $\bm{y}_t = h(\bm{x}_t) + \bm{v}_t$, the exact belief update is an integral with no closed form. The workhorse approximations keep the Gaussian bookkeeping and approximate the propagation:
+
+#### Extended KF.
+
+Propagate the mean through the nonlinearity and the covariance through the *Jacobians* at the current estimate: $\bm{A}_t = \partial_x f(\hat{\bm{x}}_t)$, $\bm{C}_t = \partial_x h(\hat{\bm{x}}^-_t)$, then run the ordinary KF equations. Cheap, ubiquitous, and biased: the linearization is taken at the estimate (not the truth), so errors feed back into the model --- divergence is possible when curvature is large relative to $\bm{\Sigma}$ (the notebook's pendulum shows the bias at large tilt).
+
+#### Unscented KF.
+
+Replace Jacobians with a *deterministic sampling* of the Gaussian: $2n + 1$ sigma points at $\hat{\bm{x}} \pm$ scaled covariance square-root columns, pushed through $f$ or $h$ exactly; the pushed points' weighted mean and covariance define the propagated Gaussian. Captures means to second order (vs. EKF's first), derivative-free, at $\sim$ the same cost. It is still a Gaussian filter: multimodal or heavily skewed beliefs defeat it too.
+
+# [9.4]{.header-section-number} Nonlinear filtering II: the particle filter {#sec:ch9-pf}
+
+Represent the belief by *samples* instead of moments: particles $\{\bm{x}^{(i)}_t\}_{i=1}^N$ with weights $\{w^{(i)}_t\}$.
+
+:::: center
+::: minipage
+**Bootstrap particle filter.** For each $t$:\
+1. *Propagate:* sample $\bm{x}^{(i)}_{t+1} \sim
+  f(\bm{x}^{(i)}_t, \bm{u}_t) + \bm{w}^{(i)}$.\
+2. *Weight:* $w^{(i)} \propto w^{(i)} \cdot
+  p\bigl(\bm{y}_{t+1} \mid \bm{x}^{(i)}_{t+1}\bigr)$; normalize.\
+3. *Resample* when the effective sample size $N_{\text{eff}} = 1 / \sum_i (w^{(i)})^2$ drops below $\sim N/2$: draw $N$ particles proportionally to weight, reset weights to $1/N$.
+:::
+::::
+
+The filter converges to the true Bayes posterior as $N \to \infty$ for essentially arbitrary nonlinearities and noise --- including *multimodal* beliefs no Gaussian filter can represent (e.g. a pendulum angle known only up to sign from a $\cos$ measurement: the particle cloud holds both hypotheses until a measurement disambiguates). The price: cost linear in $N$ with $N$ growing quickly with state dimension, and *weight degeneracy* --- without resampling, one particle soaks up all the weight (the notebook measures $N_{\text{eff}}$ collapsing, then fixed by resampling).
+
+#### Choosing a filter.
+
+Linear(ized) and mildly nonlinear, unimodal: KF/EKF. Strong curvature, still unimodal: UKF. Multimodal, low-dimensional, or nasty likelihoods: particle filter. In all cases, watch the innovations.
+
+# [9.5]{.header-section-number} Estimation in the loop {#sec:ch9-loop}
+
+For LQG, certainty-equivalent use of $\hat{\bm{x}}$ is *optimal* (separation, Theorem [5.6.1](../05-lqr-lqg/notes.qmd#thm:ch5-separation)). Everywhere else it is a heuristic --- a good one when the estimator is consistent and the controller robust, but the coupling returns in both directions: control affects what is observable (probing/exploration --- the bandit tension of Chapter 12 in embryo), and estimation error acts as state-dependent noise the controller must tolerate (Chapter 11's robustness). The belief-state view is the principled umbrella: a partially observed problem is a fully observed one whose state is the belief --- conceptually clean, computationally the curse of dimensionality squared, and the reason approximate beliefs (this chapter) inside approximate controllers (Chapters 6, 13--16) are how real systems are built.

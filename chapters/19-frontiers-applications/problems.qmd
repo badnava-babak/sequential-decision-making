@@ -1,0 +1,55 @@
+---
+title: 'Problem Set 19: Frontiers & Applications'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/19_applications.ipynb`. Problem 5 doubles as the final-project proposal.*
+
+# Problem 1: Offline RL's core pathology, constructed {#problem-1-offline-rls-core-pathology-constructed .unnumbered}
+
+Two-armed bandit-as-MDP: arm A yields reward $0.5$ always; arm B yields $0$ always. A behavior policy chose A $99\%$ of the time; your log has $1000$ pulls.
+
+(a) With $\sim 10$ samples of arm B, standard Q-learning on the log converges correctly here. Modify the example minimally so that the log-trained greedy policy is *wrong with substantial probability*: make B's reward noisy ($\pm 1$ with mean $0$). Compute the probability that B's sample mean exceeds $0.5$ with $10$ samples, and hence the failure probability of the naive approach.
+
+(b) Apply the pessimism principle: penalize each arm's estimate by $c\sqrt{1/N_i}$ (a lower confidence bound). Show the failure probability collapses, and identify the price paid (when would pessimism reject a genuinely better, under-sampled arm?).
+
+(c) State the general moral in two sentences, connecting the $\max$ operator, sample support, and Ch. 14's maximization bias.
+
+# Problem 2: Constrained MDPs by duality ★ {#problem-2-constrained-mdps-by-duality .unnumbered}
+
+Add to the notebook's inventory MDP a service-level constraint: the discounted expected *stockout indicator* must satisfy $J_d(\pi) = {\mathbb{E}}\sum_t \gamma^t \mathbf{1}[s_t + a_t < w_t] \le \beta$.
+
+(a) Write the Lagrangian $J_c(\pi) + \mu (J_d(\pi) - \beta)$ and observe that for fixed $\mu$ it is an ordinary MDP with stage cost $c + \mu\, d$. What algorithm from Chapter 3 solves the inner problem exactly?
+
+(b) Describe the dual (outer) iteration and its convergence logic via *Optimization Methods* Ch. 6 (what is the dual function's shape in $\mu$? why does a subgradient step on $\mu$ work?).
+
+(c) Why may the optimal constrained policy require *randomization* between two deterministic policies, and what does that correspond to geometrically in occupancy- measure space?
+
+# Problem 3: Compounding imitation error ★ {#problem-3-compounding-imitation-error .unnumbered}
+
+An expert drives a length-$H$ episodic task. A cloned policy disagrees with the expert with probability $\epsilon$ on states from the *expert's* distribution, but behaves arbitrarily elsewhere.
+
+(a) Prove the classic bound: the clone's expected number of "off-rail" steps can be $\Theta(\epsilon H^2)$ in the worst case (construct: once off the expert distribution, the clone stays off for the rest of the episode).
+
+(b) Show why interactive relabeling (DAgger) yields $O(\epsilon H)$: what changes about the distribution the $\epsilon$ is measured on?
+
+(c) Map both regimes onto systems you have seen: which earlier chapter's phenomenon is (a) (name two echoes), and which control-room practice corresponds to (b)?
+
+# Problem 4: Capstone autopsy {#problem-4-capstone-autopsy .unnumbered}
+
+For *each* of the notebook's three capstones, identify: (i) the state, per Chapter 1's ingredients; (ii) which chapters' tools were load-bearing (at least three each, with one sentence on the role of each); (iii) the verification that made the result trustworthy; and (iv) one extension that would break the current method, with the chapter that supplies the repair.
+
+# Problem 5: Project proposal {#problem-5-project-proposal .unnumbered}
+
+Write a two-page proposal for your final project (this is the Problem 5 deliverable; see `projects/` for the full brief and rubric):
+
+(a) *Problem*: a real sequential decision problem you care about, formalized --- state, action, dynamics, cost/reward, horizon, information structure (Chapter 1's ingredients, explicitly).
+
+(b) *Baseline*: a Pillar-A or B method that must be implemented first and beaten (or shown unbeatable).
+
+(c) *Method*: the learning/online component (Pillar C or D), with a stated reason the model is genuinely unknown or the environment genuinely nonstationary.
+
+(d) *Evaluation*: ground-truth cross-checks where available; multi-seed protocol where not; at least one diagnostic from the course (regret curve, NEES, innovation whiteness, clipped fraction, pull counts).
+
+(e) *Risk*: the most likely failure mode and your fallback.

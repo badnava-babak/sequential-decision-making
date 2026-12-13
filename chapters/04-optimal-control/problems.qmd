@@ -1,0 +1,63 @@
+---
+title: 'Problem Set 4: Deterministic Optimal Control'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/04_pontryagin_vs_hjb.ipynb`.*
+
+# Problem 1: Euler--Lagrange warm-ups {#problem-1-eulerlagrange-warm-ups .unnumbered}
+
+(a) Show from the Euler--Lagrange equation that the shortest planar curve between two points, $J(x) = \int_0^1 \sqrt{1 + \dot x^2}\, dt$, is a straight line.
+
+(b) Solve the Euler--Lagrange equation for $J(x) = \int_0^{T} (\dot x^2 - \omega^2 x^2)\,
+        dt$ with $x(0) = 0$, $x(T) = x_T$, and $0 < \omega T < \pi$. What happens to the minimizer as $\omega T \to \pi$, and what does that say about *local vs. global* reasoning in variational problems?
+
+# Problem 2: PMP in closed form ★ {#problem-2-pmp-in-closed-form .unnumbered}
+
+Consider minimum-energy transfer for a leaky integrator: $$\mathop{\mathrm{minimize}}_{u(\cdot)}\ \tfrac12 \int_0^T u(t)^2\, dt
+  \qquad \text{subject to}\quad\ \dot x = a x + u, \quad x(0) = 0, \quad x(T) = x_T \ \text{(fixed)},$$ with $a \ne 0$.
+
+(a) Form the Hamiltonian, derive the costate equation and the pointwise minimization, and show $u^\star(t) = -\lambda_0\, e^{-a t}$ for a constant $\lambda_0$.
+
+(b) Solve the state equation and determine $\lambda_0$ from the boundary condition; give $u^\star$ and the optimal cost $J^\star$ explicitly.
+
+(c) Check the limit $a \to 0$: what do $u^\star$ and $J^\star$ become, and why is that answer obvious in hindsight?
+
+# Problem 3: HJB as a verification tool ★ {#problem-3-hjb-as-a-verification-tool .unnumbered}
+
+For the scalar LQ problem $\min \int_0^T \tfrac12 (q x^2 + u^2) dt + \tfrac{p_T}{2} x(T)^2$, $\dot x = u$:
+
+(a) Substitute the ansatz $V(x, t) = \tfrac12 p(t) x^2$ into the HJB equation and derive the Riccati ODE $-\dot p = q - p^2$, $p(T) = p_T$, and the feedback $u^\star = -p(t) x$.
+
+(b) Assuming $0 \le p_T < \sqrt{q}$, verify that $$p(t) \;=\; \sqrt{q}\, \tanh\!\bigl(\sqrt{q}\,(T - t) + c\bigr),
+          \qquad c = \operatorname{artanh}\!\bigl(p_T / \sqrt{q}\bigr),$$ solves the Riccati ODE, and conclude (verification theorem) that the feedback $u^\star = -p(t)x$ is *globally optimal* --- no second-order argument needed.
+
+(c) What is $\lim_{T \to \infty} p(0)$? Interpret the limit as the infinite-horizon feedback gain (to be recomputed by algebraic Riccati methods in Chapter 5).
+
+# Problem 4: Minimum time and the switching curve ★ {#problem-4-minimum-time-and-the-switching-curve .unnumbered}
+
+For the double integrator $\dot z = v$, $\dot v = u$, $\left\lvert u \right\rvert \le 1$, drive an arbitrary initial state $(z_0, v_0)$ to the origin in minimum time.
+
+(a) Write the Hamiltonian for the minimum-time cost $\int_0^{t_f} 1\, dt$ and show that PMP forces $u^\star(t) = -\mathop{\mathrm{\mathbf{sign}}}(\lambda_v(t))$, where $\lambda_v$ is the velocity costate.
+
+(b) Show $\lambda_v(t)$ is affine in $t$, and conclude the optimal control switches *at most once*.
+
+(c) Derive the switching curve: with $u = \pm 1$ the trajectories are parabolas $z = \pm \tfrac12 v^2 + \text{const}$; show the optimal policy is $$u^\star(z, v) \;=\;
+          \begin{cases}
+            -1 & \text{if } z > -\tfrac12 v \left\lvert v \right\rvert \ \ \text{(or on the curve with } v > 0), \\
+            +1 & \text{if } z < -\tfrac12 v \left\lvert v \right\rvert \ \ \text{(or on the curve with } v < 0),
+          \end{cases}$$ i.e. coast on a full-brake parabola into the origin. (This is a *feedback* law obtained from a trajectory method --- the boundary case where PMP delivers what HJB usually would.)
+
+# Problem 5: Coding: a nonlinear BVP, cross-checked by DP {#problem-5-coding-a-nonlinear-bvp-cross-checked-by-dp .unnumbered}
+
+Consider $$\mathop{\mathrm{minimize}}_{u(\cdot)}\ \int_0^2 \tfrac12\bigl(x^2 + u^2\bigr)\, dt
+  \qquad \text{subject to}\quad\ \dot x = -x^3 + u, \quad x(0) = 1 \ \ (\text{free } x(2)).$$
+
+(a) Derive the PMP system: state, costate, and the eliminated control.
+
+(b) Solve it with `scipy.integrate.solve_bvp` and report $J^\star$ and $x(2)$. (Hints: a decaying-exponential initial guess for $x$ works; raise `max_nodes` if the solver reports reaching its node limit.)
+
+(c) Cross-check with grid DP (backward induction on a time--state grid, as in the example notebook): report the DP cost and the maximum trajectory discrepancy.
+
+(d) The problem is nonconvex in $(x, u)$ jointly (the dynamics are nonlinear), so PMP is only necessary. What evidence do your two computations give that the BVP solution is in fact globally optimal here?

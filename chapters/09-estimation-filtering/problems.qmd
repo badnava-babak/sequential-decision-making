@@ -1,0 +1,60 @@
+---
+title: 'Problem Set 9: State Estimation & Filtering'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/09_filtering.ipynb`.*
+
+# Problem 1: Observer design by duality {#problem-1-observer-design-by-duality .unnumbered}
+
+Consider the harmonic oscillator (discretized; $\eta$ small) $$\bm{A} = \begin{pmatrix} 1 & \eta \\ -\eta & 1 \end{pmatrix},
+  \qquad \bm{C} = (1 \ \ 0),$$ measuring position only.
+
+(a) Verify observability, and design $\bm{L}$ placing both observer poles at $0.9$ (use duality: pole placement for $(\bm{A}^{\mathsf{T}}, \bm{C}^{\mathsf{T}})$; Ackermann by hand or the formula from Problem Set 8).
+
+(b) Prove that with your $\bm{L}$, the estimation error converges geometrically for *any* initial error and any (known) input sequence.
+
+(c) The observer runs a copy of the plant. What happens to your convergence claim if the model's frequency is slightly wrong (the plant's $\eta$ differs from the model's by $1\%$)? One qualitative paragraph --- what does the error dynamics equation gain, and what do the innovations look like?
+
+# Problem 2: The Kalman gain from orthogonality ★ {#problem-2-the-kalman-gain-from-orthogonality .unnumbered}
+
+Let $\bm{x}$ be a random vector with prior mean $\hat{\bm{x}}^-$ and covariance $\bm{\Sigma}^-$, measured through $\bm{y} = \bm{C} \bm{x} + \bm{v}$, $\bm{v} \sim ({\bm{0}}, \bm{V})$ independent of $\bm{x}$. Consider estimators of the form $\hat{\bm{x}} = \hat{\bm{x}}^- + \bm{L} (\bm{y} - \bm{C}
+\hat{\bm{x}}^-)$.
+
+(a) Derive the error covariance $\bm{\Sigma}(\bm{L})$ as a function of $\bm{L}$, and minimize its trace over $\bm{L}$ (matrix calculus, or complete the square) to obtain the Kalman gain of the notes and posterior covariance $(\bm{I} - \bm{L} \bm{C}) \bm{\Sigma}^-$.
+
+(b) Verify the *orthogonality principle* at the optimum: the posterior error is uncorrelated with the innovation.
+
+(c) Show that the posterior covariance can also be written in the *Joseph form* $(\bm{I} - \bm{L} \bm{C}) \bm{\Sigma}^- (\bm{I} - \bm{L} \bm{C})^{\mathsf{T}}+ \bm{L} \bm{V}
+        \bm{L}^{\mathsf{T}}$, valid for *any* gain, and explain why implementations prefer it.
+
+# Problem 3: Duality, concretely ★ {#problem-3-duality-concretely .unnumbered}
+
+Consider the filtering problem with data $(\bm{A}, \bm{C}, \bm{W}, \bm{V})$ and the LQR problem with data $(\bm{A}^{\mathsf{T}}, \bm{C}^{\mathsf{T}}, \bm{W}, \bm{V})$ (in the roles $(\bm{A}, \bm{B}, \bm{Q}, \bm{R})$).
+
+(a) Show the prediction-covariance recursion $\bm{\Sigma}^-_{t+1} = \bm{A} \bm{\Sigma}_t \bm{A}^{\mathsf{T}}+ \bm{W}$ with $\bm{\Sigma}_t = (\bm{I} - \bm{L}_t \bm{C}) \bm{\Sigma}^-_t$ is, after eliminating $\bm{L}_t$, the LQR Riccati recursion for the dual data.
+
+(b) Translate Theorem [5.3.1](../05-lqr-lqg/notes.qmd#thm:ch5-are)'s hypotheses through the duality and state the resulting filter-convergence conditions in estimation language. Why is "stabilizability of $(\bm{A}, \bm{W}^{1/2})$" a *sensible* requirement for a filter --- what does it rule out?
+
+(c) The steady-state filter applies a *constant* gain $\bar{\bm{L}}$. What is the dual object in the control problem, and what property transfers to the error dynamics $(\bm{I} - \bar{\bm{L}} \bm{C})\bm{A}$?
+
+# Problem 4: Filter forensics {#problem-4-filter-forensics .unnumbered}
+
+A colleague's Kalman filter for a servo system "works fine in simulation but drifts on hardware." You get one diagnostic trace: the innovation sequence and its filter-predicted variances $S_t$.
+
+(a) You observe: normalized innovations with variance $2.7$, autocorrelations inside the white band. Diagnose: which of $(\bm{W}, \bm{V})$ (noise covariances) vs. $(\bm{A}, \bm{B}, \bm{C})$ (dynamics) is the likelier culprit, and what single adjustment would you try first?
+
+(b) Different trace: unit variance, but autocorrelation $0.6$ at lag $1$ decaying geometrically. Diagnose likely culprit(s) now, and propose the experiment that distinguishes a dynamics error from a time-correlated disturbance.
+
+(c) A trace shows NEES $\approx 12$ on a $4$-state filter, innovations approximately white. What specifically is broken, and why is this failure mode the most dangerous one for a downstream LQG controller?
+
+# Problem 5: Coding: filter shoot-out with consistency scoring {#problem-5-coding-filter-shoot-out-with-consistency-scoring .unnumbered}
+
+Extend the example notebook's pendulum study ($y = \sin\theta + v$, $V^{1/2} = 0.3$, process noise on $\omega$ of $0.05$).
+
+(a) Run EKF, UKF, and a bootstrap particle filter ($N = 2000$) on the same $30$ simulated datasets. Report angle RMSE (mean $\pm$ standard error) for each.
+
+(b) Score *consistency*, not just accuracy: for EKF and UKF report the mean NEES (target $2$); for the particle filter report the empirical coverage of a $90\%$ credible interval for $\theta$ (target $0.9$).
+
+(c) Increase the initial estimate offset from $0.4$ to $1.2$ rad and repeat (a)--(b). Which filter degrades most, and on which metric --- accuracy or consistency --- does the degradation show first? Connect to the notes' description of EKF's failure mode.

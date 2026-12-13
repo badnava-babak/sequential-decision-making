@@ -1,0 +1,73 @@
+---
+title: 'Chapter 13: Model-Free Prediction & Control (Tabular)'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](13_tabular_rl.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The chapter where reinforcement learning proper begins: Chapter 3's Bellman backups with the
+expectations **replaced by samples**. Prediction first — **Monte Carlo** (unbiased, high
+variance, episodic) vs. **temporal difference** TD(0) (bootstrapped, biased-but-consistent,
+online), with the bias–variance and batch (certainty-equivalence) comparisons made precise.
+Then control: **SARSA** (on-policy: learns the value of the policy being run, exploration
+included) vs. **Q-learning** (off-policy: learns Q* regardless of the behavior policy), the
+**Robbins–Monro** step-size conditions and the convergence theorem ★ (stochastic
+approximation + the Ch. 3 contraction), and **eligibility traces**/TD(λ) bridging the MC–TD
+spectrum. The classic cliff-walk experiment shows the on/off-policy distinction with data:
+Q-learning learns the optimal cliff-hugging path but SARSA earns more *while learning*.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Implement MC and TD(0) prediction, and explain their bias/variance/batch-limit
+   differences (TD = certainty-equivalent MDP solution on batch data).
+
+2. Implement **SARSA** and **Q-learning**; state exactly what each converges to and under
+   which conditions (Robbins–Monro schedules, persistent exploration) ★.
+
+3. Verify a learned Q against ground truth (Ch. 3's value iteration) and diagnose residual
+   error sources (step size, exploration, visitation).
+
+4. Explain the on-policy/off-policy distinction operationally (the cliff experiment) and why
+   online performance and final policy quality are different metrics.
+
+5. Use eligibility traces / TD(λ) and describe the λ trade-off.
+
+## Prerequisites
+
+- Ch. 3 (Bellman operators, VI/PI, the cliff gridworld), Ch. 12 (exploration, regret
+  mindset), Ch. 2 (contraction; stochastic approximation flavor).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](13_tabular_rl.ipynb){download="13_tabular_rl.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/13-model-free-tabular/13_tabular_rl.ipynb) |
+
+## Reading
+
+- Sutton & Barto, *Reinforcement Learning: An Introduction*, Ch. 5–7, 12.
+- Bertsekas & Tsitsiklis, *Neuro-Dynamic Programming*, Ch. 4–5 (convergence theory ★).
+- Watkins & Dayan, "Q-learning" (1992).

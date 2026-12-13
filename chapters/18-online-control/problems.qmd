@@ -1,0 +1,58 @@
+---
+title: 'Problem Set 18: Online Control & Learning for Control ★'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/18_online_control.ipynb`.*
+
+# Problem 1: The $\sqrt{T}$ balance, formalized ★ {#problem-1-the-sqrtt-balance-formalized .unnumbered}
+
+Consider CE adaptive LQR with dither $\eta_t = c\, t^{-\beta}$, $\beta \in (0, \tfrac12)$.
+
+(a) Accepting the two scalings from the notes --- identification error $\epsilon_t^2 \sim \frac{1}{t\, \eta_t^2}$ (information grows like $\sum_s \eta_s^2$ in the feedback-hidden directions) and per-step excess cost $\sim \eta_t^2 + \epsilon_t^2$ --- compute the cumulative regret as a function of $\beta$ and verify it is minimized at $\beta = \tfrac14$ with ${\mathrm{Regret}}_T = \Theta(\sqrt{T})$.
+
+(b) Why does the excess cost scale with $\epsilon_t^2$ rather than $\epsilon_t$? (One sentence; name the theorem-shaped fact about optima.)
+
+(c) The notebook measured a post-burn-in exponent of $0.65$ rather than $0.5$. Give two honest candidate explanations and an experiment to distinguish them.
+
+# Problem 2: Why stability is the enabling hypothesis ★ {#problem-2-why-stability-is-the-enabling-hypothesis .unnumbered}
+
+Suppose during learning the controller applies, for the first $T_0$ steps, a gain with $\rho(\bm{A} - \bm{B} \hat{\bm{K}}) = 1 + \delta$, $\delta > 0$ (slightly destabilizing), before the estimates correct it.
+
+(a) Show the state --- hence the quadratic cost --- grows like $(1 + \delta)^{2 T_0}$ during that window, so regret is *exponential in the length of the unstable episode*, not additive in the model error.
+
+(b) Explain how this reshapes algorithm design: what must an adaptive controller monitor and guarantee *while* learning, and which chapter's tools (name two specific objects) supply the certificates?
+
+(c) The notebook's no-dither run reached regret $\sim 10^{11}$. Trace the causal chain in three steps, citing the relevant chapter for each link.
+
+# Problem 3: DAC: convexity and expressiveness ★ {#problem-3-dac-convexity-and-expressiveness .unnumbered}
+
+(a) Show by unrolling that under $\bm{u}_t = -\bm{K} \bm{x}_t + \sum_{i=1}^h \bm{M}_i \bm{w}_{t-i}$, the state $\bm{x}_t$ is an *affine* function of $(\bm{M}_1, \dots, \bm{M}_h)$ for any fixed disturbance sequence --- and conclude convex costs remain convex in $\bm{M}$. Where exactly would state feedback $\bm{u} = -\bm{K}' \bm{x}$ (optimizing $\bm{K}'$) break this argument?
+
+(b) Show that the closed loop under any strongly stable linear gain $\bm{K}'$ can be approximated by a DAC (with baseline $\bm{K}$) whose memory-$h$ truncation error decays geometrically in $h$. (Sketch: express the $\bm{K}'$-loop's control as a convolution of past disturbances; truncate.)
+
+(c) What does (b) buy in the regret theorem --- against which comparator class does $\tilde O(\sqrt T)$ then hold, and at what additive price?
+
+# Problem 4: The myopic surrogate's sin, computed {#problem-4-the-myopic-surrogates-sin-computed .unnumbered}
+
+The notebook found that OGD on the *one-step-ahead* cost doubles LQR's cost under white noise, while the counterfactual (GPC) loss learns $\bm{M} \approx 0$. Consider the scalar system $x_{t+1} = a x_t + b u_t
++ w_t$ (white $w$, variance $\sigma^2$), baseline $u_t = -k x_t + m\, w_{t-1}$ with $a - bk =: \phi \in (0, 1)$.
+
+(a) Compute the stationary ${\mathbb{E}}[x_{t+1}^2]$ as a function of $m$ and minimize: show the long-run-optimal $m^\star$ satisfies $m^\star = -\phi/b \cdot \frac{\text{(cost
+        weights)}}{\text{(cost weights)}}$-type expression --- for pure state cost ($q = 1,
+        r = 0$), $m^\star = -\phi/b$, *not* zero. Reconcile with the claim that "LQR is optimal under white noise" (hint: what does the *unconstrained* optimal controller do with the information in $w_{t-1}$, and is $-kx$ using it already?).
+
+(b) Now include control cost ($r > 0$) and recompute: show $m^\star$ shrinks and, for the LQR-optimal $k$, verify $m^\star = 0$ --- disturbance feedback adds nothing *on top of the optimal gain* because $x_t$ already summarizes $w_{t-1}$ optimally.
+
+(c) Explain, in the light of (a)--(b), what the myopic one-step surrogate got wrong in the notebook (which cost is it optimizing, and for which $k$ would that be the right answer?).
+
+# Problem 5: Coding: the double whammy {#problem-5-coding-the-double-whammy .unnumbered}
+
+Unknown system *and* structured disturbance: $x_{t+1} = A x_t + B u_t + w_t$ with $(A, B)$ unknown and $w_t = 0.1[\,0;\, \sin(0.3 t) + 0.3\,\nu_t]$ (sinusoid plus noise, $\nu_t$ white).
+
+(a) Compose the chapter's two loops: CE identification with $t^{-1/4}$ dither for $(\hat A, \hat B)$, plus GPC disturbance feedback using *estimated* disturbances $\hat w_t = x_{t+1} - \hat A x_t - \hat B u_t$. Run against three baselines: omniscient LQR, omniscient LQR+GPC, and CE without GPC. Report average costs (5 seeds).
+
+(b) The estimated disturbances $\hat w_t$ are corrupted by model error early on. Does that corrupt the learned $m$ transiently or permanently? Measure (plot $\left\lVert m_t - m_\infty \right\rVert$) and explain.
+
+(c) Write a five-sentence closing memo for the course's control-learning thread: what of Chapters 5, 8, 11, 12, and 17 did this one experiment use?

@@ -1,13 +1,8 @@
 ---
-title: "Sequential Decision Making"
-subtitle: "Optimization, Control, and Reinforcement Learning"
+title: Sequential Decision Making
+subtitle: Optimization, Control, and Reinforcement Learning
 toc: false
 ---
-
-::: {.callout-warning appearance="simple"}
-**Preview site.** Only **Chapter 5** is published here, as a demo of the course website. The
-other chapters are listed for orientation.
-:::
 
 A rigorous, application-driven course on **making decisions over time under dynamics and
 uncertainty**. It builds one unifying formalism (state, dynamics, cost/reward, and the
@@ -27,37 +22,35 @@ python-control, Gymnasium, PyTorch**.
 
 ## Chapters
 
-Each chapter has **lecture notes**, **slides**, a worked **Jupyter notebook**, and a **problem
-set**. ★ marks advanced or optional chapters.
+Each chapter has **lecture notes**, **slides**, a worked **Jupyter notebook**, and a **problem set**. ★ marks advanced or optional chapters; the *short* (6–8 week) track uses the chapters tagged `short`.
 
-**Semester I: Model-based sequential decision making**
+### Semester I: Model-based sequential decision making
 
-| # | Chapter | |
-|---|---------|---|
-| 1 | Introduction & the Sequential Decision Problem | *coming soon* |
-| 2 | Mathematical Background ★ | *coming soon* |
-| 3 | MDPs & Dynamic Programming | *coming soon* |
-| 4 | Deterministic Optimal Control | *coming soon* |
-| 5 | **[LQR & LQG](chapters/05-lqr-lqg/index.qmd)** | **available** |
-| 6 | Model Predictive Control | *coming soon* |
-| 7 | Trajectory Optimization | *coming soon* |
-| 8 | Feedback Control & Stability | *coming soon* |
-| 9 | State Estimation & Filtering | *coming soon* |
-| 10 | Nonlinear Control ★ | *coming soon* |
-| 11 | Robust & Adaptive Control ★ | *coming soon* |
+| # | Chapter | Version | Materials |
+|---|---|---|---|
+| 1 | [Introduction & the Sequential Decision Problem](chapters/01-introduction/index.qmd) | full, short | [notes](chapters/01-introduction/notes.qmd) · [notebook](chapters/01-introduction/01_running_example.ipynb) · [problems](chapters/01-introduction/problems.qmd) · [slides](chapters/01-introduction/pdf/slides.pdf) |
+| 2 | [Mathematical Background ★](chapters/02-mathematical-background/index.qmd) | full | [notes](chapters/02-mathematical-background/notes.qmd) · [notebook](chapters/02-mathematical-background/02_markov_and_linear_systems.ipynb) · [problems](chapters/02-mathematical-background/problems.qmd) · [slides](chapters/02-mathematical-background/pdf/slides.pdf) |
+| 3 | [MDPs & Dynamic Programming](chapters/03-mdp-dynamic-programming/index.qmd) | full, short | [notes](chapters/03-mdp-dynamic-programming/notes.qmd) · [notebook](chapters/03-mdp-dynamic-programming/03_value_policy_iteration.ipynb) · [problems](chapters/03-mdp-dynamic-programming/problems.qmd) · [slides](chapters/03-mdp-dynamic-programming/pdf/slides.pdf) |
+| 4 | [Deterministic Optimal Control](chapters/04-optimal-control/index.qmd) | full | [notes](chapters/04-optimal-control/notes.qmd) · [notebook](chapters/04-optimal-control/04_pontryagin_vs_hjb.ipynb) · [problems](chapters/04-optimal-control/problems.qmd) · [slides](chapters/04-optimal-control/pdf/slides.pdf) |
+| 5 | [LQR & LQG](chapters/05-lqr-lqg/index.qmd) | full, short | [notes](chapters/05-lqr-lqg/notes.qmd) · [notebook](chapters/05-lqr-lqg/05_lqr_lqg.ipynb) · [problems](chapters/05-lqr-lqg/problems.qmd) · [slides](chapters/05-lqr-lqg/pdf/slides.pdf) |
+| 6 | [Model Predictive Control](chapters/06-model-predictive-control/index.qmd) | full, short | [notes](chapters/06-model-predictive-control/notes.qmd) · [notebook](chapters/06-model-predictive-control/06_mpc.ipynb) · [problems](chapters/06-model-predictive-control/problems.qmd) · [slides](chapters/06-model-predictive-control/pdf/slides.pdf) |
+| 7 | [Trajectory Optimization](chapters/07-trajectory-optimization/index.qmd) | full | [notes](chapters/07-trajectory-optimization/notes.qmd) · [notebook](chapters/07-trajectory-optimization/07_ilqr.ipynb) · [problems](chapters/07-trajectory-optimization/problems.qmd) · [slides](chapters/07-trajectory-optimization/pdf/slides.pdf) |
+| 8 | [Feedback Control & Stability](chapters/08-feedback-stability/index.qmd) | full | [notes](chapters/08-feedback-stability/notes.qmd) · [notebook](chapters/08-feedback-stability/08_feedback_stability.ipynb) · [problems](chapters/08-feedback-stability/problems.qmd) · [slides](chapters/08-feedback-stability/pdf/slides.pdf) |
+| 9 | [State Estimation & Filtering](chapters/09-estimation-filtering/index.qmd) | full | [notes](chapters/09-estimation-filtering/notes.qmd) · [notebook](chapters/09-estimation-filtering/09_filtering.ipynb) · [problems](chapters/09-estimation-filtering/problems.qmd) · [slides](chapters/09-estimation-filtering/pdf/slides.pdf) |
+| 10 | [Nonlinear Control ★](chapters/10-nonlinear-control/index.qmd) | full | [notes](chapters/10-nonlinear-control/notes.qmd) · [notebook](chapters/10-nonlinear-control/10_nonlinear_control.ipynb) · [problems](chapters/10-nonlinear-control/problems.qmd) · [slides](chapters/10-nonlinear-control/pdf/slides.pdf) |
+| 11 | [Robust & Adaptive Control ★](chapters/11-robust-adaptive-control/index.qmd) | full | [notes](chapters/11-robust-adaptive-control/notes.qmd) · [notebook](chapters/11-robust-adaptive-control/11_robust_adaptive.ipynb) · [problems](chapters/11-robust-adaptive-control/problems.qmd) · [slides](chapters/11-robust-adaptive-control/pdf/slides.pdf) |
 
-**Semester II: Learning-based sequential decision making**
+### Semester II: Learning-based sequential decision making
 
-| # | Chapter | |
-|---|---------|---|
-| 12 | RL Foundations & Exploration | *coming soon* |
-| 13 | Model-Free Prediction & Control (Tabular) | *coming soon* |
-| 14 | Function Approximation & Deep RL | *coming soon* |
-| 15 | Policy Gradient & Actor–Critic | *coming soon* |
-| 16 | Model-Based RL & Planning | *coming soon* |
-| 17 | Online Convex Optimization & Regret | *coming soon* |
-| 18 | Online Control & Learning for Control ★ | *coming soon* |
-| 19 | Frontiers & Applications | *coming soon* |
+| # | Chapter | Version | Materials |
+|---|---|---|---|
+| 12 | [RL Foundations & Exploration](chapters/12-rl-foundations-bandits/index.qmd) | full, short | [notes](chapters/12-rl-foundations-bandits/notes.qmd) · [notebook](chapters/12-rl-foundations-bandits/12_bandits.ipynb) · [problems](chapters/12-rl-foundations-bandits/problems.qmd) · [slides](chapters/12-rl-foundations-bandits/pdf/slides.pdf) |
+| 13 | [Model-Free Prediction & Control (Tabular)](chapters/13-model-free-tabular/index.qmd) | full, short | [notes](chapters/13-model-free-tabular/notes.qmd) · [notebook](chapters/13-model-free-tabular/13_tabular_rl.ipynb) · [problems](chapters/13-model-free-tabular/problems.qmd) · [slides](chapters/13-model-free-tabular/pdf/slides.pdf) |
+| 14 | [Function Approximation & Deep RL](chapters/14-deep-rl/index.qmd) | full | [notes](chapters/14-deep-rl/notes.qmd) · [notebook](chapters/14-deep-rl/14_dqn.ipynb) · [problems](chapters/14-deep-rl/problems.qmd) · [slides](chapters/14-deep-rl/pdf/slides.pdf) |
+| 15 | [Policy Gradient & Actor–Critic](chapters/15-policy-gradient/index.qmd) | full, short | [notes](chapters/15-policy-gradient/notes.qmd) · [notebook](chapters/15-policy-gradient/15_policy_gradient.ipynb) · [problems](chapters/15-policy-gradient/problems.qmd) · [slides](chapters/15-policy-gradient/pdf/slides.pdf) |
+| 16 | [Model-Based RL & Planning](chapters/16-model-based-rl-planning/index.qmd) | full | [notes](chapters/16-model-based-rl-planning/notes.qmd) · [notebook](chapters/16-model-based-rl-planning/16_model_based.ipynb) · [problems](chapters/16-model-based-rl-planning/problems.qmd) · [slides](chapters/16-model-based-rl-planning/pdf/slides.pdf) |
+| 17 | [Online Convex Optimization & Regret](chapters/17-online-convex-optimization/index.qmd) | full (optional fourth-lens taster for the short course) | [notes](chapters/17-online-convex-optimization/notes.qmd) · [notebook](chapters/17-online-convex-optimization/17_oco.ipynb) · [problems](chapters/17-online-convex-optimization/problems.qmd) · [slides](chapters/17-online-convex-optimization/pdf/slides.pdf) |
+| 18 | [Online Control & Learning for Control ★](chapters/18-online-control/index.qmd) | full | [notes](chapters/18-online-control/notes.qmd) · [notebook](chapters/18-online-control/18_online_control.ipynb) · [problems](chapters/18-online-control/problems.qmd) · [slides](chapters/18-online-control/pdf/slides.pdf) |
+| 19 | [Frontiers & Applications](chapters/19-frontiers-applications/index.qmd) | full, short | [notes](chapters/19-frontiers-applications/notes.qmd) · [notebook](chapters/19-frontiers-applications/19_applications.ipynb) · [problems](chapters/19-frontiers-applications/problems.qmd) · [slides](chapters/19-frontiers-applications/pdf/slides.pdf) |
 
-**Prerequisite:** *Optimization Methods and Their Applications* (convex modeling, duality/KKT,
-first-order methods).
+**Complete notes:** all chapters as one book, [PDF](pdf/all-notes.pdf).

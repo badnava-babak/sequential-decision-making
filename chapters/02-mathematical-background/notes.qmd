@@ -1,0 +1,160 @@
+---
+title: 'Chapter 2: Mathematical Background ★'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+This chapter collects, in one place, the mathematics the rest of the course leans on: Markov chains and their stationary behavior (the probabilistic skeleton of MDPs), linear dynamical systems and stability (the skeleton of the control chapters), contraction mappings and the Banach fixed-point theorem (the engine behind dynamic programming's convergence), and the calculus of conditional expectation (the grammar of every Bellman equation). Everything here is standard; the point is to fix notation and to have precise statements to cite. Readers with a strong background should skim the definitions, note the pointer box to the prerequisite optimization course (Section [2.5](#sec:ch2-optpointer)), and move on to Chapter 3.
+:::
+
+# [2.1]{.header-section-number} Markov chains {#sec:ch2-markov}
+
+::: {#def:ch2-mc .thm-block .thm-definition}
+**Definition 2.1.1** (Finite Markov chain). A *Markov chain* on a finite state space ${\mathcal{S}}= \{1, \dots, n\}$ is a sequence of random variables $(X_t)_{t \ge 0}$ such that $${\mathbb{P}}(X_{t+1} = j \mid X_t = i,\, X_{t-1}, \dots, X_0) \;=\; {\mathbb{P}}(X_{t+1} = j \mid X_t = i)
+  \;=\; P_{ij},$$ where $\bm{P} \in {\mathbb{R}}^{n \times n}$ is the *transition matrix*: $P_{ij} \ge 0$ and each row sums to one ($\bm{P} {\bm{1}}= {\bm{1}}$; such matrices are called *row-stochastic*).
+:::
+
+The Markov property --- the future depends on the past only through the present --- is exactly the property Chapter 1 asked of a well-designed state. If the row of the transition matrix used at each step is selected by an action, $P_{ij}(a)$, a Markov chain becomes a Markov *decision* process; that is Chapter 3.
+
+Writing distributions as row vectors $\bm{\mu}_t \in {\mathbb{R}}^{1 \times n}$ ($\mu_{t,i} = {\mathbb{P}}(X_t = i)$), the chain evolves *linearly*: $\bm{\mu}_{t+1} = \bm{\mu}_t \bm{P}$, so $\bm{\mu}_t = \bm{\mu}_0 \bm{P}^t$. Probabilistic dynamics are linear algebra in disguise --- a theme that returns with the Bellman operator.
+
+::: {#def:ch2-stationary .thm-block .thm-definition}
+**Definition 2.1.2** (Stationary distribution). A distribution $\bm{\pi}$ ($\pi_i \ge 0$, $\sum_i \pi_i = 1$) is *stationary* for $\bm{P}$ if $\bm{\pi }\bm{P} = \bm{\pi}$, i.e. $\bm{\pi}$ is a left eigenvector of $\bm{P}$ with eigenvalue $1$.
+:::
+
+::: {.thm-block .thm-definition}
+**Definition 2.1.3** (Irreducibility, aperiodicity). A chain is *irreducible* if every state can reach every other state in some number of steps, and *aperiodic* if for some $t_0$, $(\bm{P}^{t})_{ii} > 0$ for all $t \ge t_0$ and all $i$ (no forced cycling). Irreducible + aperiodic = *ergodic*.
+:::
+
+::: {#thm:ch2-ergodic .thm-block .thm-theorem}
+**Theorem 2.1.4** (Fundamental theorem of finite Markov chains ★). An irreducible finite Markov chain has a unique stationary distribution $\bm{\pi}$, with $\pi_i > 0$ for all $i$. If the chain is also aperiodic, then for every initial distribution $\bm{\mu}_0$, $$\bm{\mu}_0 \bm{P}^t \;\longrightarrow\; \bm{\pi }\quad (t \to \infty),$$ and the convergence is geometric: $\left\lVert \bm{\mu}_0 \bm{P}^t - \bm{\pi} \right\rVert_1 \le C \lambda^t$ for some $\lambda < 1$ (related to the chain's second-largest eigenvalue modulus).
+:::
+
+::: {.proof name="Proof idea ★"}
+Existence: $\bm{\pi }\mapsto \bm{\pi }\bm{P}$ maps the (compact, convex) probability simplex to itself continuously, so Brouwer's theorem gives a fixed point. Uniqueness and convergence follow from a contraction argument: for an ergodic chain some power $\bm{P}^{t_0}$ has all entries positive, and one shows the map $\bm{\mu }\mapsto \bm{\mu }\bm{P}^{t_0}$ contracts the total-variation distance by a factor $1 - \delta$, $\delta = n \min_{ij} (\bm{P}^{t_0})_{ij} >
+0$; Theorem [2.3.2](#thm:ch2-banach) then gives everything. This is the first of many times a contraction does the heavy lifting in this course.
+:::
+
+::: {#ex:ch2-weather .thm-block .thm-example}
+**Example 2.1.5** (A two-state weather chain). Sunny/rainy weather with ${\mathbb{P}}(\text{S} \to \text{R}) = 0.1$ and ${\mathbb{P}}(\text{R} \to \text{S}) = 0.5$ has $\bm{\pi }= (\tfrac{5}{6}, \tfrac{1}{6})$: solve $\bm{\pi }\bm{P} = \bm{\pi}$ with $\pi_1 + \pi_2 = 1$. The notebook computes stationary distributions both by eigendecomposition and by *power iteration* ($\bm{\mu }\bm{P}^t$ until convergence) and verifies they agree --- the same two routes (solve the fixed-point equation vs. iterate to it) that Chapter 3 calls "solving the Bellman equation" vs. "value iteration".
+:::
+
+# [2.2]{.header-section-number} Linear dynamical systems {#sec:ch2-linsys}
+
+The control half of the course (Chapters 4--11) works with dynamics that are linear --- exactly or by linearization --- because linear systems are the largest class we can analyze completely.
+
+## [2.2.1]{.header-section-number} Discrete time
+
+The system $\bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t$, with state $\bm{x}_t \in {\mathbb{R}}^n$ and input $\bm{u}_t \in {\mathbb{R}}^m$, has the explicit solution []{#eq:ch2-dtsolution}$$\bm{x}_t \;=\; \bm{A}^t \bm{x}_0 \;+\; \sum_{k=0}^{t-1} \bm{A}^{\,t-1-k} \bm{B} \bm{u}_k :
+ \tag{2.1}$$ the free response plus a convolution of the inputs. Everything about the zero-input behavior is governed by the powers $\bm{A}^t$, hence by the eigenvalues of $\bm{A}$.
+
+::: {.thm-block .thm-definition}
+**Definition 2.2.1** (Spectral radius). $\rho(\bm{A}) = \max_i \left\lvert \lambda_i(\bm{A}) \right\rvert$, the largest eigenvalue magnitude.
+:::
+
+::: {#thm:ch2-dtstability .thm-block .thm-theorem}
+**Theorem 2.2.2** (Discrete-time stability). For $\bm{x}_{t+1} = \bm{A} \bm{x}_t$: $\bm{x}_t \to {\bm{0}}$ for every $\bm{x}_0$ (the system is *asymptotically stable*, also called *Schur stable*) if and only if $\rho(\bm{A}) < 1$. If $\rho(\bm{A}) > 1$, $\left\lVert \bm{x}_t \right\rVert \to \infty$ for generic $\bm{x}_0$.
+:::
+
+::: {.proof name="Proof sketch ★"}
+If $\bm{A}$ is diagonalizable, $\bm{A}^t = \bm{V} \bm{\Lambda}^t \bm{V}^{-1}$ and $\bm{\Lambda}^t \to 0$ iff all $\left\lvert \lambda_i \right\rvert < 1$. In general the Jordan form contributes polynomial factors $t^k \lambda^{t-k}$, which still vanish when $\left\lvert \lambda \right\rvert < 1$. For the converse, an eigenvector of an eigenvalue with $\left\lvert \lambda \right\rvert \ge 1$ does not decay.
+:::
+
+## [2.2.2]{.header-section-number} Continuous time and discretization
+
+The system $\dot{\bm{x}}(t) = \bm{A} \bm{x}(t) + \bm{B} \bm{u}(t)$, $t \in {\mathbb{R}}_{\ge 0}$, has solution $$\bm{x}(t) \;=\; e^{\bm{A} t} \bm{x}(0) + \int_0^t e^{\bm{A} (t - \sigma)}
+  \bm{B} \bm{u}(\sigma)\, d\sigma,
+  \qquad
+  e^{\bm{A} t} := \sum_{k=0}^{\infty} \frac{(\bm{A} t)^k}{k!},$$ the *matrix exponential* replacing the powers $\bm{A}^t$. Stability now reads off the eigenvalues' *real parts*: $\bm{x}(t) \to {\bm{0}}$ for all $\bm{x}(0)$ iff $\operatorname{Re} \lambda_i(\bm{A}) < 0$ for all $i$ (*Hurwitz stability*).
+
+Sampling with period $\eta$ and holding the input constant over each period (zero-order hold) gives an exactly equivalent discrete-time system []{#eq:ch2-zoh}$$\bm{x}_{t+1} = \bm{A}_d \bm{x}_t + \bm{B}_d \bm{u}_t,
+  \qquad
+  \bm{A}_d = e^{\bm{A} \eta},
+  \quad
+  \bm{B}_d = \Bigl(\int_0^{\eta} e^{\bm{A} \sigma} d\sigma\Bigr) \bm{B} ,
+ \tag{2.2}$$ which is how the continuous-time plants of Chapters 4--11 become the discrete-time programs of Chapters 3, 6, and 7. (For small $\eta$, $\bm{A}_d \approx \bm{I} + \eta \bm{A}$ --- the Euler approximation --- but [(2.2)](#eq:ch2-zoh) is exact.)
+
+::: {#ex:ch2-oscillator .thm-block .thm-example}
+**Example 2.2.3** (Harmonic oscillator). $\bm{A} = \begin{pmatrix} 0 & 1 \\ -1 & -c \end{pmatrix}$ (a unit spring--mass with damping $c$): eigenvalues $\lambda = \tfrac{1}{2}(-c \pm \sqrt{c^2 - 4})$. For $c > 0$ both real parts are negative (damped, stable); for $c = 0$ they sit on the imaginary axis (undamped oscillation, marginally stable); the notebook simulates both, plus an unstable variant, and matches the observed growth/decay rates to the eigenvalues.
+:::
+
+# [2.3]{.header-section-number} Norms, contractions, and fixed points {#sec:ch2-contraction}
+
+The prerequisite course used norms extensively (see *Optimization Methods*, Ch. 2); here we need one more piece of the theory: contraction mappings. This short section is the mathematical heart of Chapter 3.
+
+::: {#def:ch2-contraction .thm-block .thm-definition}
+**Definition 2.3.1** (Contraction). Let $(\mathcal{X}, d)$ be a metric space. A map ${\mathcal{T}}: \mathcal{X} \to \mathcal{X}$ is a *$\beta$-contraction* if there is $\beta \in [0, 1)$ with $$d({\mathcal{T}}x, {\mathcal{T}}y) \;\le\; \beta\, d(x, y) \qquad \text{for all } x, y \in \mathcal{X}.$$
+:::
+
+::: {#thm:ch2-banach .thm-block .thm-theorem}
+**Theorem 2.3.2** (Banach fixed-point theorem ★). Let $(\mathcal{X}, d)$ be a *complete* metric space and ${\mathcal{T}}$ a $\beta$-contraction on it. Then:
+
+1.  ${\mathcal{T}}$ has exactly one fixed point $x^\star = {\mathcal{T}}x^\star$;
+
+2.  for any starting point $x_0$, the iterates $x_{k+1} = {\mathcal{T}}x_k$ converge to $x^\star$, geometrically: $d(x_k, x^\star) \le \beta^k\, d(x_0, x^\star)$;
+
+3.  the a posteriori bound $d(x_k, x^\star) \le \frac{\beta}{1 - \beta}\, d(x_k, x_{k-1})$ holds, so the algorithm can certify its own accuracy.
+:::
+
+::: proof
+★ For $m > k$, the triangle inequality and induction give $d(x_{k+1}, x_k) \le \beta^k d(x_1, x_0)$ and $$d(x_m, x_k) \le \sum_{j=k}^{m-1} d(x_{j+1}, x_j)
+  \le \frac{\beta^k}{1 - \beta}\, d(x_1, x_0),$$ so $(x_k)$ is Cauchy and converges to some $x^\star$ by completeness. Continuity of ${\mathcal{T}}$ (contractions are Lipschitz) gives ${\mathcal{T}}x^\star = \lim {\mathcal{T}}x_k = \lim x_{k+1} = x^\star$. Uniqueness: two fixed points $x^\star, y^\star$ satisfy $d(x^\star, y^\star) = d({\mathcal{T}}x^\star, {\mathcal{T}}y^\star) \le
+\beta\, d(x^\star, y^\star)$, forcing $d(x^\star, y^\star) = 0$. The rate in (2) follows from $d(x_k, x^\star) = d({\mathcal{T}}x_{k-1}, {\mathcal{T}}x^\star) \le \beta\, d(x_{k-1}, x^\star)$; For (3), note $d(x_k, x^\star) \le d(x_k, x_{k+1}) + d(x_{k+1}, x^\star) \le
+\beta\, d(x_{k-1}, x_k) + \beta\, d(x_k, x^\star)$; solving for $d(x_k, x^\star)$ gives the bound.
+:::
+
+Three uses of Theorem [2.3.2](#thm:ch2-banach) in this course, worth previewing now:
+
+- **Markov chains:** the ergodic theorem's convergence (Theorem [2.1.4](#thm:ch2-ergodic)) is a contraction in total-variation distance.
+
+- **Dynamic programming:** the Bellman operator is a $\gamma$-contraction in the sup norm; value iteration is exactly Banach iteration (Chapter 3).
+
+- **Stability:** a stable linear map ($\rho(\bm{A}) < 1$) is a contraction in a suitably weighted norm, which is how Lyapunov functions certify stability (Chapter 8).
+
+::: {.thm-block .thm-remark}
+**Remark 2.3.3** (Which norm matters). A map can be a contraction in one norm and not another; only *some* norm is needed (completeness is preserved on ${\mathbb{R}}^n$). For the Bellman operator the natural norm is the sup norm $\left\lVert V \right\rVert_\infty = \max_s \left\lvert V(s) \right\rvert$; for stable linear maps it is a weighted 2-norm $\left\lVert \bm{x} \right\rVert_{\bm{P}} = \sqrt{\bm{x}^{\mathsf{T}}\bm{P} \bm{x}}$ built from a Lyapunov matrix. Matrix-norm inequalities from *Optimization Methods*, Ch. 2 transfer verbatim.
+:::
+
+# [2.4]{.header-section-number} Conditional expectation {#sec:ch2-condexp}
+
+Bellman equations are statements about conditional expectations; three rules cover nearly every manipulation we perform.
+
+For random variables $X, Y$ (finite-valued, to keep things elementary) and functions $g, h$:
+
+1.  **Linearity:** ${\mathbb{E}}[aX + bY \mid Z] = a\,{\mathbb{E}}[X \mid Z] + b\,{\mathbb{E}}[Y \mid Z]$.
+
+2.  **Tower property (law of iterated expectations):** $${\mathbb{E}}\bigl[\, {\mathbb{E}}[X \mid Y, Z] \,\bigm|\, Z \bigr] \;=\; {\mathbb{E}}[X \mid Z],
+          \qquad \text{in particular } {\mathbb{E}}\bigl[{\mathbb{E}}[X \mid Y]\bigr] = {\mathbb{E}}[X].$$
+
+3.  **Taking out what is known:** ${\mathbb{E}}[g(Y)\, X \mid Y] = g(Y)\, {\mathbb{E}}[X \mid Y]$.
+
+::: {#ex:ch2-tower .thm-block .thm-example}
+**Example 2.4.1** (Where this is used). The value of a policy, $V^\pi(s) = {\mathbb{E}}_{}\!\left[\sum_{t \ge 0} \gamma^t c_t \mid s_0
+= s\right]$, satisfies $$V^\pi(s)
+  = {\mathbb{E}}_{}\!\left[c_0 + \gamma\sum_{t \ge 1} \gamma^{t-1} c_t \,\Bigm|\, s_0 = s\right]
+  = c(s, \pi(s)) + \gamma\sum_{s'} P(s' \mid s, \pi(s))\, V^\pi(s'),$$ where the second equality conditions on $s_1$ and applies the tower property plus the Markov property (given $s_1$, the future is independent of $s_0$). This two-line computation, made in Chapter 3, *is* the Bellman expectation equation; every TD method of Chapter 13 is a sampled version of it.
+:::
+
+# [2.5]{.header-section-number} Results assumed from the prerequisite course {#sec:ch2-optpointer}
+
+We freely use the following, with the stated chapter of *Optimization Methods*:
+
+::: center
+| **Result / toolkit** | **Optimization Methods** |
+|:---|:---|
+| Convex sets and functions; recognizing convexity | Ch. 3--4 |
+| LP / QP / SOCP standard forms; conic modeling (CVXPY) | Ch. 5 |
+| Lagrangian duality, KKT conditions, sensitivity | Ch. 6 |
+| Gradient descent, line search, convergence rates | Ch. 7 |
+| Newton and quasi-Newton methods | Ch. 8 |
+| Subgradients, proximal operators, ISTA/FISTA | Ch. 10 |
+| Stochastic gradient methods (SGD, variance reduction) | Ch. 11 |
+:::
+
+When Chapter 6 writes MPC as a QP, Chapter 7 solves trajectory subproblems by Newton-type steps, Chapter 15 differentiates a stochastic objective, or Chapter 17 runs online *gradient descent*, these are the tools being invoked.

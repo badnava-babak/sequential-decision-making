@@ -1,0 +1,85 @@
+---
+title: 'Chapter 12: RL Foundations & Exploration'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+Semester II begins where Semester I's central assumption ends: the model is unknown, and --- unlike system identification's offline experiments --- every probe costs real reward. Reinforcement learning is dynamic programming with *sampled* backups; before building that machinery (Chapter 13), this chapter isolates the genuinely new ingredient, *exploration*, in the cleanest arena that exhibits it: the multi-armed bandit, an MDP with a single state. We define *regret* --- the field's yardstick --- show that greedy strategies pay linear regret, and develop the two great exploration principles with their theory: *optimism in the face of uncertainty* (UCB1, with its $O(\log T)$ analysis) and *posterior sampling* (Thompson). Chapter 11's persistent excitation was this trade-off before it had a yardstick; Chapters 17--18 will replay it against adversaries.
+:::
+
+# [12.1]{.header-section-number} What is actually new in RL {#sec:ch12-whatsnew}
+
+Chapter 3 computed $V^\star$ from $({\mathcal{S}}, {\mathcal{A}}, P, c)$. Drop the model: the agent can only *act* and *observe* transitions and rewards. Two consequences:
+
+- **Estimation enters the loop.** Expectations in Bellman backups must be replaced by samples --- the stochastic-approximation machinery of Chapter 13, whose seed is the trivial identity that an average is a soft update: $\hat\mu_{n} = \hat\mu_{n-1} + \tfrac1n (X_n - \hat\mu_{n-1})$.
+
+- **Data depends on the policy.** The agent sees only where it goes; learning about better actions requires *taking* uncertain ones. This is not a nuisance but a structural trade-off --- and it exists even with a single state.
+
+That single-state case is worth a whole chapter because everything about exploration is already present, undiluted by dynamics.
+
+# [12.2]{.header-section-number} The multi-armed bandit and regret {#sec:ch12-bandit}
+
+::: {#def:ch12-bandit .thm-block .thm-definition}
+**Definition 12.2.1** (Stochastic bandit). $K$ *arms*; arm $i$ yields i.i.d. rewards with unknown mean $\mu_i$ (we take rewards in $[0,1]$, e.g. Bernoulli). At each round $t = 1, \dots, T$ the learner pulls $A_t \in \{1..K\}$ and observes only that arm's reward. Let $\mu^\star = \max_i \mu_i$ and $\Delta_i = \mu^\star - \mu_i$ (the *gaps*).
+:::
+
+::: {#def:ch12-regret .thm-block .thm-definition}
+**Definition 12.2.2** (Regret). The (pseudo-)regret after $T$ rounds is $${\mathrm{Regret}}_T \;=\; T \mu^\star - {\mathbb{E}}\sum_{t=1}^{T} \mu_{A_t}
+  \;=\; \sum_{i} \Delta_i\, {\mathbb{E}}[N_i(T)],$$ where $N_i(T)$ counts pulls of arm $i$. Regret is the price of not having known the best arm in advance --- the natural currency for learning-while-acting, and the yardstick used verbatim for online learning (Chapter 17) and learned control (Chapter 18).
+:::
+
+Sublinear regret (${\mathrm{Regret}}_T / T \to 0$) means the learner eventually plays optimally on average. The decomposition ${\mathrm{Regret}}_T = \sum_i \Delta_i {\mathbb{E}}[N_i(T)]$ localizes the whole problem: *regret is exactly the pull counts of suboptimal arms, weighted by how bad they are*.
+
+#### Greedy fails; $\varepsilon$-greedy is mediocre.
+
+Pure greedy (always pull the empirically best arm) can lock onto a bad arm forever after unlucky first draws: linear regret with constant probability. $\varepsilon$-greedy explores forever at a fixed rate, paying $\varepsilon \bar\Delta T$ --- also linear, though with a small constant; a decaying $\varepsilon_t \sim 1/t$ can reach logarithmic regret but is delicate to tune. The lesson: exploration must be *targeted* (at plausibly-optimal arms) and *self-limiting* (fading as evidence accumulates). Both principles below have exactly these properties.
+
+# [12.3]{.header-section-number} Optimism: UCB ★ {#sec:ch12-ucb}
+
+The concentration tool (*Optimization Methods* used its convex-analytic cousins; here we need probability):
+
+::: {#lem:ch12-hoeffding .thm-block .thm-lemma}
+**Lemma 12.3.1** (Hoeffding). For $n$ i.i.d. samples in $[0,1]$ with mean $\mu$ and sample mean $\hat\mu_n$, ${\mathbb{P}}(\left\lvert \hat\mu_n - \mu \right\rvert \ge \epsilon) \le 2 e^{-2 n \epsilon^2}$.
+:::
+
+::: {#def:ch12-ucb .thm-block .thm-definition}
+**Definition 12.3.2** (UCB1). Pull each arm once; thereafter pull $$A_t \;=\; \mathop{\mathrm{arg\,max}}_i \ \underbrace{\hat\mu_i(t)}_{\text{exploit}} +
+  \underbrace{\sqrt{\frac{2 \ln t}{N_i(t)}}}_{\text{explore}} .$$
+:::
+
+The index is a high-probability *upper confidence bound*: act as if every arm were as good as it could plausibly be. Optimism makes exploration targeted and self-limiting at once: an arm is pulled only while its bound exceeds the best mean --- either it is genuinely good (no regret) or its bound shrinks with each pull until it drops out.
+
+::: {#thm:ch12-ucbregret .thm-block .thm-theorem}
+**Theorem 12.3.3** (UCB1 regret ★). For all $T$: $\displaystyle {\mathrm{Regret}}_T \;\le\; \sum_{i : \Delta_i > 0}
+\Bigl( \frac{8 \ln T}{\Delta_i} + c \, \Delta_i \Bigr)$, with $c$ a small absolute constant. In particular ${\mathrm{Regret}}_T = O(K \log T / \Delta_{\min})$.
+:::
+
+::: {.proof name="Proof sketch ★"}
+Fix a suboptimal arm $i$. For it to be pulled at time $t$, its index must beat the optimal arm's index. If $N_i(t) \ge \frac{8 \ln T}{\Delta_i^2}$, the exploration bonus is $\le \Delta_i / 2$; then beating the optimal index requires one of two rare events --- $\hat\mu_i$ overestimating $\mu_i$ by $\Delta_i/2$, or $\hat\mu^\star$ underestimating $\mu^\star$ by the same --- each with probability $\le t^{-4}$ by Lemma [12.3.1](#lem:ch12-hoeffding) with the union bound over sample counts. Summing the $O(t^{-4})$ tail over $t$ contributes $O(1)$ pulls, so ${\mathbb{E}}[N_i(T)] \le \frac{8 \ln T}{\Delta_i^2} + O(1)$; multiply by $\Delta_i$ and sum.
+:::
+
+Two complements worth knowing ★: a matching *lower* bound (Lai--Robbins) says $\Omega(\log T)$ with the same $1/\Delta$-flavored constants is unavoidable --- UCB is order-optimal; and when gaps can be arbitrarily small the right statement is worst-case ${\mathrm{Regret}}_T = O(\sqrt{K T \log T})$ (take $\Delta \sim \sqrt{K \log T / T}$ in the bound). The $\sqrt{T}$ shape returns as the adversarial rate in Chapter 17.
+
+# [12.4]{.header-section-number} Posterior sampling: Thompson {#sec:ch12-thompson}
+
+Optimism's Bayesian twin, and historically the oldest bandit algorithm (1933):
+
+::: {#def:ch12-thompson .thm-block .thm-definition}
+**Definition 12.4.1** (Thompson sampling, Bernoulli arms). Maintain a posterior over each mean --- with a Beta$(\alpha_i, \beta_i)$ prior and Bernoulli rewards, the posterior stays Beta (conjugacy): success increments $\alpha_i$, failure $\beta_i$. Each round: *sample* $\tilde\mu_i \sim \text{Beta}(\alpha_i, \beta_i)$ for every arm and pull $\mathop{\mathrm{arg\,max}}_i \tilde\mu_i$.
+:::
+
+The randomness does the exploring: an uncertain arm's posterior is wide, so it occasionally produces the largest sample and gets pulled --- with probability exactly equal to the posterior probability that it *is* the best arm. Evidence narrows the posterior and the exploration self-extinguishes. Thompson matches UCB's $O(\log T)$ guarantees ★ and is often the better practical default (no confidence-width constants to tune; priors absorb domain knowledge; extends wherever a posterior can be sampled). Its philosophical kin in this course: the Kalman filter's belief state (Chapter 9) --- Thompson is "act greedily against a sampled belief," and Chapter 16's posterior-sampling RL lifts exactly this idea to full MDPs.
+
+# [12.5]{.header-section-number} The anatomy of a regret curve {#sec:ch12-anatomy}
+
+The notebook runs the three algorithms on a Bernoulli bandit (means $0.15$--$0.5$, $200$ seeds) and the curves carry the theory on their faces: $\varepsilon$-greedy's regret is a straight line (slope $\varepsilon \bar\Delta$); UCB's and Thompson's bend onto a $\log T$ envelope (verified by fitting against $c \ln T$); and the pull-count table shows *where* regret comes from --- UCB samples each bad arm $\Theta(\ln T / \Delta_i^2)$ times, more for smaller gaps, exactly as Theorem [12.3.3](#thm:ch12-ucbregret) prescribes. Reading regret curves --- log-scale, multi-seed, with bands --- is a skill this course will reuse in Chapters 17 and 18.
+
+# [12.6]{.header-section-number} Exploration beyond one state {#sec:ch12-beyond}
+
+With dynamics restored, exploration inherits a new difficulty: actions influence which *states* are ever visited, so under-exploration can hide whole regions of the MDP (Chapter 13's cliff-walk experiments meet this immediately). The principles transfer --- optimism becomes exploration bonuses on state--action visits, posterior sampling becomes sampled MDPs (Chapter 16) --- but provable guarantees get harder and the gap between theory and deep-RL practice (where $\varepsilon$-greedy, for all its mediocrity, still rules --- Chapter 14) is real. Keep the bandit picture as the reference frame: whenever an RL method plateaus mysteriously, the first question is the one this chapter made precise --- *is it still exploring, and at what price?*

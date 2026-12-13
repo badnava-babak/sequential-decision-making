@@ -1,0 +1,79 @@
+---
+title: 'Chapter 7: Trajectory Optimization'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+Chapters 4--6 assumed we could solve the trajectory subproblem; this chapter builds the machinery that actually solves it for *nonlinear* systems --- the numerical engine behind rocket landings, legged robots, and nonlinear MPC. The organizing question is: *what are the optimizer's variables?* Indirect methods discretize the Pontryagin conditions; direct methods transcribe the control problem into a nonlinear program over controls (shooting) or controls and states together (collocation), then hand it to the NLP machinery of the prerequisite course. The centerpiece is iLQR/DDP ★: linearize the dynamics and quadratize the cost around the current trajectory, solve the resulting LQR problem with Chapter 5's backward pass, roll the improved controller forward, repeat --- Newton's method, organized by dynamic programming.
+:::
+
+# [7.1]{.header-section-number} The problem, discretized {#sec:ch7-problem}
+
+We work with the discrete-time nonlinear optimal control problem []{#eq:ch7-nocp}$$\mathop{\mathrm{minimize}}_{\bm{u}_{0:H-1}}\ \sum_{k=0}^{H-1} \ell(\bm{x}_k, \bm{u}_k) + \ell_f(\bm{x}_H)
+  \qquad \text{subject to}\quad\ \bm{x}_{k+1} = f(\bm{x}_k, \bm{u}_k), \quad \bm{x}_0 \ \text{given},
+ \tag{7.1}$$ possibly with bounds on $\bm{u}_k$ and path constraints on $\bm{x}_k$. Continuous-time problems arrive here by the discretizations of Chapter 2 (ZOH/Runge--Kutta on the dynamics, quadrature on the cost). Unlike Chapter 6's QP, [(7.1)](#eq:ch7-nocp) is *nonconvex* whenever $f$ is nonlinear: we settle for local optima, chosen well (*Optimization Methods*, Ch. 14 sets expectations for nonconvex NLP).
+
+# [7.2]{.header-section-number} Indirect vs. direct {#sec:ch7-indirect-direct}
+
+#### Indirect: optimize, then discretize.
+
+Write the PMP conditions (Theorem [4.4.1](../04-optimal-control/notes.qmd#thm:ch4-pmp)) and solve the resulting two-point BVP numerically. Elegant, and accurate when it works --- but the costate dynamics are exponentially sensitive (they inherit the plant's instabilities run *backward*), the method needs a good initial guess for the *costate* (a non-physical object), and control constraints produce switching structure that must be guessed in advance. Indirect methods shine in aerospace trajectory work with strong priors; elsewhere they lost the war.
+
+#### Direct: discretize, then optimize.
+
+Transcribe [(7.1)](#eq:ch7-nocp) into a finite NLP and let an SQP/interior-point solver handle it. Robust, flexible about constraints, and warm-startable. Two transcriptions dominate, differing in what is a variable:
+
+- **Single shooting.** Variables: controls only. States are *computed* by rolling the dynamics forward, and the objective is evaluated at the end. Smallest variable count --- and the worst conditioning: for long horizons or unstable dynamics, the map from early controls to late states has exponentially large derivatives (Problem 1 of Chapter 6's set met the same powers $\bm{A}^k$), gradients explode or vanish, and the optimizer crawls.
+
+- **Multiple shooting / collocation.** Variables: controls *and* states. The dynamics become equality constraints --- *defects* --- that the solver drives to zero: multiple shooting integrates over short segments and matches endpoints; collocation (trapezoidal, Hermite--Simpson) imposes the ODE at collocation points via polynomial interpolants. More variables, but the constraint Jacobian is block-banded (the Riccati sparsity yet again), the conditioning is local rather than exponential-in-$H$, and infeasible intermediate iterates are allowed --- the solver can "tear the trajectory apart and stitch it back." This is the workhorse transcription.
+
+A practical bonus of direct collocation: the dual variables of the defect constraints *are* discrete costates --- the indirect method's structure re-emerges from the Lagrangian, as KKT theory says it must (*Optimization Methods*, Ch. 6; Chapter 4's shadow-price reading).
+
+# [7.3]{.header-section-number} iLQR / DDP ★ {#sec:ch7-ilqr}
+
+Shooting and collocation treat [(7.1)](#eq:ch7-nocp) as a generic NLP. iLQR exploits its *sequential* structure instead: the problem is an LQR problem in disguise, locally.
+
+#### The iteration.
+
+Given a nominal trajectory $(\bar{\bm{x}}_k, \bar{\bm{u}}_k)$ (from any initial control guess, rolled forward):
+
+1.  **Linearize/quadratize** about the nominal: $\bm{A}_k = \partial_x f$, $\bm{B}_k = \partial_u f$, and the cost's gradients/Hessians $(\bm{q}_k, \bm{Q}_k, \bm{r}_k, \bm{R}_k)$ at each $k$.
+
+2.  **Backward pass** (Chapter 5 with linear terms): propagate a quadratic value model $\delta J_k(\delta \bm{x}) \approx \tfrac12 \delta\bm{x}^{\mathsf{T}}\bm{P}_k
+        \delta\bm{x} + \bm{p}_k^{\mathsf{T}}\delta \bm{x}$ and compute, at each stage, a *feedforward* step $\bm{d}_k$ and a *feedback* gain $\bm{K}_k$: $$\delta \bm{u}_k = \bm{d}_k + \bm{K}_k\, \delta \bm{x}_k ,$$ from minimizing the local Q-model $Q(\delta\bm{x}, \delta\bm{u})$; the recursions for $(\bm{P}_k, \bm{p}_k)$ are the Riccati recursion with first-order terms carried along.
+
+3.  **Forward pass with line search:** roll the *nonlinear* dynamics under $\bm{u}_k = \bar{\bm{u}}_k + \alpha \bm{d}_k + \bm{K}_k (\bm{x}_k - \bar{\bm{x}}_k)$, shrinking $\alpha \in (0, 1]$ until the true cost decreases. Accept, re-nominal, repeat.
+
+Three details carry the practice:
+
+- **Feedback inside the line search.** The gain $\bm{K}_k$ keeps the rollout near the linearization's validity region even for $\alpha = 1$ --- this is what lets iLQR take Newton-sized steps where single shooting would blow up. (DDP additionally keeps second-order dynamics terms in the backward pass; iLQR drops them --- Gauss--Newton vs. Newton, same trade as *Optimization Methods*, Ch. 8.)
+
+- **Regularization.** When the local $\bm{R} + \bm{B}^{\mathsf{T}}\bm{P} \bm{B}$ loses positive definiteness (nonconvexity showing up), add $\lambda \bm{I}$ Levenberg--Marquardt style and retry --- increase $\lambda$ on rejected steps, decrease on accepted ones.
+
+- **Convergence monitoring.** The backward pass predicts the improvement $\Delta J(\alpha)$; the ratio of actual to expected reduction is the trust-region diagnostic (accept $\gtrsim 10^{-2}$), and $\left\lVert \bm{d} \right\rVert$ shrinking to zero is the convergence signal.
+
+Cost per iteration is $O(H (n + m)^3)$ --- linear in the horizon --- and the by-product is gold: iLQR returns not just a trajectory but a *time-varying LQR controller* $(\bm{d}_k, \bm{K}_k)$ that tracks it. Model-predictive iLQR (re-solve each step, warm- started from the shifted solution) is the standard nonlinear-MPC loop in robotics, and the planner that Chapter 16's learned models get plugged into.
+
+# [7.4]{.header-section-number} Choosing a transcription {#sec:ch7-choice}
+
+::: center
+|  | **variables** | **constraints** | **strengths** | **weak spots** |
+|:---|:---|:---|:---|:---|
+| indirect/BVP | costates | PMP ODEs | accuracy | sensitivity, guessing structure |
+| single shooting | $\bm{u}$ | bounds | tiny NLP | exponential conditioning |
+| mult. shooting | $\bm{u}, \bm{x}$ (knots) | defects | robust, parallel | bigger NLP |
+| collocation | $\bm{u}, \bm{x}$ (mesh) | defects | sparse, path constraints | mesh choice |
+| iLQR/DDP | $\bm{u}$ (implicit) | --- | fast, gives $\bm{K}_k$ | constraints need work |
+:::
+
+Rules of thumb: hard state/path constraints $\to$ collocation (constraints are rows in an NLP); real-time nonlinear MPC $\to$ iLQR (speed + warm starts + feedback gains); both answers should agree where their assumptions overlap --- the notebook checks exactly that on a pendulum swing-up. For constraint handling inside iLQR, practice uses control clamping, penalties, or an augmented Lagrangian (ALTRO-style) ★.
+
+# [7.5]{.header-section-number} The example: pendulum swing-up {#sec:ch7-swingup}
+
+The notebook drives a torque-*expensive* pendulum from hanging ($\theta = \pi$) to upright ($\theta = 0$): a genuinely nonlinear task --- the linearization about upright is useless at the start, and the optimal solution swings through the top, overshoots by $\sim 78°$, and pumps back to catch it, reversing torque five times with a peak of $5.2$ against a gravity torque of $9.8$. From-scratch iLQR converges with a strictly monotone cost curve; the *same* discrete problem transcribed in simultaneous (collocation) form and handed to a generic NLP solver (SLSQP) lands on the identical solution --- costs agree to $10^{-10}$ --- and the iLQR feedback gains track the trajectory through a mid-flight disturbance that destroys the open-loop plan. (Hard torque *limits* are explored in the problem set via control squashing; they make swing-up a much harder multi-pump problem prone to spin-through local minima --- worth experiencing once.) One picture to keep: *iLQR = LQR wrapped in a Newton loop; collocation = the same problem handed to a generic NLP solver; both are Chapter 4's necessary conditions, computed.*

@@ -1,0 +1,81 @@
+---
+title: 'Chapter 18: Online Control & Learning for Control ★'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+The course's four lenses provably meet. Take Chapter 17's regret machinery and aim it at systems with *state*: What can a learner guarantee while controlling a system it does not know, or against disturbances that follow no distribution? Two clean answers exist for linear systems, and both are syntheses. For *unknown* dynamics, certainty-equivalent adaptive LQR with decaying exploration achieves regret $\tilde O(\sqrt{T})$ against the omniscient controller --- Chapter 11's self-tuning regulator, finally graded, with the dither schedule Chapter 11's problem set derived appearing in the proof ★. For *known* dynamics under adversarial disturbances, the nonstochastic-control framework parameterizes policies by their response to observed disturbances --- a choice that makes the control problem *convex* and hands it to online gradient descent. The notebook runs both: a measured $\sqrt{T}$-flavored regret curve (and a spectacular failure when exploration is removed), and a learned disturbance-feedback controller beating the white-noise-optimal LQR several-fold on a predictable disturbance.
+:::
+
+# [18.1]{.header-section-number} Regret, now with state {#sec:ch18-regret}
+
+Define the game: at each step the learner picks $\bm{u}_t$ (from output or state feedback), the system moves, $\bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t + \bm{w}_t$, and quadratic costs accrue. Two regret notions organize the field:
+
+- **Unknown system, stochastic noise:** ${\mathrm{Regret}}_T = \sum_t c(\bm{x}_t, \bm{u}_t) - \sum_t c(\bm{x}^\star_t, \bm{u}^\star_t)$ against the trajectory of the *omniscient LQR* (knows $\bm{A}, \bm{B}$ from the start) on the same noise.
+
+- **Known system, adversarial noise:** regret against the best controller *from a policy class* $\Pi$ in hindsight --- the OCO comparator (Chapter 17), upgraded from points to policies.
+
+State makes both harder than OCO in the same way: today's decision changes tomorrow's *losses* through the state, so a bad step is not paid once --- it echoes. Every result below rests on a stability mechanism that caps the echo (strong stability: closed-loop contraction with explicit constants ★) --- Chapter 8's subject, reappearing as the enabling hypothesis of learning theory.
+
+# [18.2]{.header-section-number} Learning to control: adaptive LQR with a grade {#sec:ch18-adaptive}
+
+The algorithm is Chapter 11's self-tuning regulator with a principled exploration schedule:
+
+:::: center
+::: minipage
+**CE adaptive LQR.** Maintain least-squares estimates $(\hat{\bm{A}}_t, \hat{\bm{B}}_t)$; play $\bm{u}_t = -\hat{\bm{K}}_t \bm{x}_t + \eta_t \bm{\nu}_t$, where $\hat{\bm{K}}_t$ is the LQR gain for the current estimates and $\eta_t \bm{\nu}_t$ is exploratory dither with $\eta_t \sim t^{-1/4}$; re-estimate and redesign periodically.
+:::
+::::
+
+::: {#thm:ch18-celqr .thm-block .thm-theorem}
+**Theorem 18.2.1** (Regret of adaptive LQR ★). For controllable/stabilizable linear systems with (sub-)Gaussian noise, CE adaptive LQR with $\eta_t \propto t^{-1/4}$ achieves ${\mathrm{Regret}}_T = \tilde O(\sqrt{T})$ with high probability --- and $\sqrt{T}$ is optimal: no algorithm beats $\Omega(\sqrt{T})$ for this problem.
+:::
+
+::: {.proof name="Why \\sqrt{T}, in one paragraph ★"}
+Chapter 11's problem set already did the accounting. Dither of size $\eta$ costs $O(\eta^2)$ per step in excess quadratic cost but buys identification error $\epsilon_t \sim 1/(\eta \sqrt{t})$ in the directions feedback hides; a perturbation argument (the LQR cost's smoothness in $(\bm{A}, \bm{B})$ --- an envelope/second-order bound) converts model error to per-step excess cost $O(\epsilon_t^2)$. Balancing $\sum_t \eta_t^2 \sim T^{1/2}$ against $\sum_t 1/(\eta_t^2 t) \sim T^{1/2}$ at $\eta_t = t^{-1/4}$ gives the rate; the hard part of the real proofs is keeping the *closed loop provably stable* while the estimates are still wrong (strong-stability maintenance), which contributes the logarithmic factors.
+:::
+
+#### Exploration is load-bearing.
+
+Drop the dither and the estimates converge to the closed-loop-biased line of Chapter 11 (only $\bm{A} - \bm{B} \bm{K}$ identified); the redesigned gain, computed from a wrong $(\hat{\bm{A}}, \hat{\bm{B}})$ on that line, can destabilize --- and the notebook shows exactly this: with dither, post-burn-in regret grows with measured exponent $\approx 0.65$ (theory: $\tfrac12$ up to logs, on top of a burn-in constant); without it, regret reaches $10^{11}$ as the loop blows up. "Persistent excitation" (Ch. 11), "exploration" (Ch. 12), and the dither schedule here are one concept at three levels of formality --- and this theorem is where it finally carries a matching lower bound.
+
+# [18.3]{.header-section-number} Nonstochastic control: convexity by reparameterization {#sec:ch18-nonstochastic}
+
+Now the system is *known* but the disturbances $\bm{w}_t$ are adversarial (bounded, otherwise arbitrary --- sensor spoofing, wind gusts, model residuals). The natural policy class --- linear state feedback $\bm{u} = -\bm{K} \bm{x}$ --- makes the cost *nonconvex* in $\bm{K}$ (products of $\bm{K}$ accumulate through the dynamics). The field's key trick:
+
+::: {#def:ch18-dac .thm-block .thm-definition}
+**Definition 18.3.1** (Disturbance-action controller (DAC) ★). Fix a stabilizing baseline $\bm{K}$. Parameterize $$\bm{u}_t \;=\; -\bm{K} \bm{x}_t + \sum_{i=1}^{h} \bm{M}_i\, \bm{w}_{t-i},$$ a linear map of the $h$ most recent *observed* disturbances ($\bm{w}_{t} = \bm{x}_{t+1} - \bm{A} \bm{x}_t - \bm{B} \bm{u}_t$ is computable after each step, since the model is known).
+:::
+
+The state is then *affine* in the parameters $\bm{M} = (\bm{M}_1, \dots, \bm{M}_h)$ --- disturbances enter linearly and $\bm{M}$ never multiplies itself --- so quadratic (indeed any convex) costs are *convex in $\bm{M}$*: policy search becomes OCO, and Chapter 17's OGD applies with memory-aware bookkeeping (gradient-based perturbation controller, GPC).
+
+::: {#thm:ch18-gpc .thm-block .thm-theorem}
+**Theorem 18.3.2** (Nonstochastic control ★). For known stabilizable linear systems, bounded adversarial disturbances, and convex costs, OGD over DAC parameters achieves regret $\tilde O(\sqrt{T})$ against the best DAC --- and, because DACs approximate every strongly-stable linear feedback law (geometrically in $h$) ★, essentially against the best linear controller in hindsight.
+:::
+
+The notebook's demonstration is the idea in miniature: under a *sinusoidal* disturbance --- adversarially chosen in the sense that LQR's white-noise optimality says nothing about it --- the online-learned disturbance feedback anticipates the predictable component and beats the fixed LQR's average cost $3.7\times$, while under genuine white noise it quietly learns $\bm{M} \approx 0$ and matches LQR. Nothing was assumed about the disturbance; the guarantee is Chapter 17's, inherited.
+
+# [18.4]{.header-section-number} What is proven, what is practice {#sec:ch18-honest}
+
+The theorems above are for *linear* systems with full state observation; that is where matching upper and lower bounds live. Beyond them: partial observation has nonstochastic analogues (disturbance-response over innovations) ★; nonlinear systems have local/oracle-based results; and the deep-RL practice of Chapters 14--16 remains far ahead of its theory. The honest summary for a practitioner: the linear theory tells you *which quantities matter* --- excitation schedules, stability margins during learning, memory length of disturbance feedback, and the $\sqrt{T}$ exchange rate between learning and acting --- and those quantities transfer as design guidance even where the proofs do not.
+
+# [18.5]{.header-section-number} The course's throughline, closed {#sec:ch18-throughline}
+
+::: center
+| **concept** | **first appearance** | **final form here** |
+|:---|:---|:---|
+| feedback beats plans | Prop. 1.5 | regret vs. omniscient feedback |
+| Riccati/LQR | Ch. 5 | the benchmark being learned |
+| stability certificates | Ch. 8 | strong stability enabling regret proofs |
+| persistent excitation | Ch. 11 | $t^{-1/4}$ dither, now with a lower bound |
+| exploration/regret | Ch. 12 | the yardstick, with state |
+| OGD | Ch. 17 | the optimizer over policies (DAC) |
+:::
+
+One problem --- act well over time under uncertainty --- and four vocabularies that, on the linear testbed where everything can be computed, provably agree about what is possible. Chapter 19 closes the course with what lies past the testbed.

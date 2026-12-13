@@ -1,0 +1,74 @@
+---
+title: 'Chapter 14: Function Approximation & Deep RL'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](14_dqn.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The table becomes a parameterized function, and tabular RL's clean theory fractures along a
+precise fault line. We develop **semi-gradient TD** with linear features (on-policy: provably
+convergent, with a quantified approximation-error bound ★), then the **deadly triad** —
+bootstrapping + off-policy data + function approximation — demonstrated exactly:
+**Baird's counterexample** diverges deterministically under the expected update, no noise
+involved. **DQN** is then presented as engineering against the triad: experience **replay**
+(decorrelate, reuse) and **target networks** (freeze the bootstrap target) as the two
+stabilizers, built and ablated on CartPole in PyTorch — where the target network proves
+load-bearing (10× effect) and replay's folklore benefit is honestly muted at this scale.
+Plus the practitioners' catalogue: double DQN (maximization bias, from Ch. 13's problem
+set), dueling heads, prioritized replay.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Derive the **semi-gradient TD** update and explain what "semi" omits and why.
+2. State what linear on-policy TD converges to (the projected Bellman fixed point) and its
+   error bound ★.
+
+3. Reproduce **Baird's counterexample** and articulate exactly which triad ingredients drive
+   the divergence.
+
+4. Implement **DQN** (replay buffer, target network, ε-schedule, Huber loss) in PyTorch and
+   run honest ablations across seeds.
+
+5. Diagnose value-based deep RL: loss curves vs. return curves, target-lag effects,
+   maximization bias, and the double/dueling/prioritized fixes.
+
+## Prerequisites
+
+- Ch. 13 (TD, Q-learning), Ch. 12 (ε-schedules), *Optimization Methods* Ch. 7/11 (SGD).
+- PyTorch basics (a minimal intro is embedded in the notebook).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](14_dqn.ipynb){download="14_dqn.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/14-deep-rl/14_dqn.ipynb) |
+
+## Reading
+
+- Sutton & Barto, *Reinforcement Learning: An Introduction*, Ch. 9–11.
+- Mnih et al., "Human-level control through deep reinforcement learning" (DQN, 2015).
+- Tsitsiklis & Van Roy, "An analysis of temporal-difference learning with function
+  approximation" (1997) ★.

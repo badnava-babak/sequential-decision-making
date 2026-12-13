@@ -1,0 +1,73 @@
+---
+title: 'Chapter 19: Frontiers & Applications'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](19_applications.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The closing chapter: what lies past the course's testbeds, and three domain capstones that
+assemble the toolkit end-to-end. **Frontiers**: offline RL (learning from logged data —
+distribution shift, and why pessimism is the mirror of exploration's optimism); **safe RL
+and constrained MDPs** (Lagrangian duality from the prerequisite course, applied to
+constraints on visitation); **imitation and inverse RL** (behavior cloning's compounding
+errors, DAgger, learning the *reward*); and a recap of learning-for-control guarantees.
+**Capstones** (all in the notebook): *robotics* — pendulum swing-up under the hard torque
+limit that defeated Chapter 7's optimizer, solved by energy shaping + LQR catch;
+*operations* — the course's running inventory example, bookended: Q-learning rediscovers the
+DP-optimal base-stock policy from samples alone; *finance* — Almgren–Chriss optimal
+execution solved as a DP/LQ problem, matching the closed form to machine precision, with the
+risk-aversion frontier traced. Feeds directly into the final project.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Explain offline RL's core difficulty (evaluation of unvisited actions) and the
+   pessimism principle; relate to Ch. 14's inflation and Ch. 16's model exploitation.
+
+2. Formulate constrained MDPs and solve them by Lagrangian/primal–dual methods; state what
+   duality does and does not guarantee here.
+
+3. Contrast behavior cloning, DAgger, and IRL; explain compounding imitation error.
+4. Assemble multi-chapter pipelines for a concrete domain problem (each capstone uses ≥3
+   chapters' tools) and defend the design choices.
+
+5. Scope a final project: problem, baseline, method, evaluation, and honest-failure plan.
+
+## Prerequisites
+
+- The course. Each capstone cites its chapters explicitly.
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](19_applications.ipynb){download="19_applications.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/19-frontiers-applications/19_applications.ipynb) |
+
+## Reading
+
+- Levine, Kumar, Tucker, Fu, "Offline RL: Tutorial, Review, and Perspectives" (2020).
+- Altman, *Constrained Markov Decision Processes*.
+- Ross, Gordon, Bagnell, "A Reduction of Imitation Learning..." (DAgger, 2011).
+- Almgren & Chriss, "Optimal execution of portfolio transactions" (2001).

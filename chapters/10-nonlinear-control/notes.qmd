@@ -1,0 +1,82 @@
+---
+title: 'Chapter 10: Nonlinear Control ★'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+Linearize-and-LQR is the right first move and often the last; this chapter is about the problems where it is not --- large operating envelopes, hard nonlinearities, model uncertainty that a linear design quietly mishandles. The organizing question, inherited from Chapter 8, is *where does the Lyapunov function come from?* Four constructive answers: pick $V$ and choose the input to make it decrease (control-Lyapunov functions); cancel the nonlinearity exactly and let linear tools finish (feedback linearization); force the state onto a stable manifold in finite time and keep it there against bounded uncertainty (sliding mode); or build $V$ recursively through a cascade (backstepping). Input-to-state stability supplies the vocabulary for "stable, under disturbances." Everything is demonstrated on the pendulum, where exact cancellation tracks a large swing $\sim 50\times$ more accurately than a linearized design, and sliding mode shrugs off a $20\%$ mass error that leaves LQR limit-cycling.
+:::
+
+# [10.1]{.header-section-number} Setting and the design question {#sec:ch10-setting}
+
+We work with control-affine systems $$\dot{\bm{x}} = f(\bm{x}) + g(\bm{x})\, u ,$$ (single input for clarity; everything generalizes), smooth $f, g$, equilibrium at the origin ($f({\bm{0}}) = {\bm{0}}$). Chapter 8's direct method says: stability is certified by a decreasing $V$. For *analysis* we were handed the closed loop and searched for $V$; for *design* we get to choose $u$ --- which turns the Lyapunov condition into an inequality in $u$ we may be able to satisfy by construction.
+
+# [10.2]{.header-section-number} Control-Lyapunov functions {#sec:ch10-clf}
+
+::: {#def:ch10-clf .thm-block .thm-definition}
+**Definition 10.2.1** (CLF ★). A positive definite, radially unbounded $V$ is a *control-Lyapunov function* if $$\inf_{u} \Bigl[ \underbrace{\nabla V(\bm{x})^{\mathsf{T}}f(\bm{x})}_{L_f V}
+  + \underbrace{\nabla V(\bm{x})^{\mathsf{T}}g(\bm{x})}_{L_g V}\, u \Bigr] \;<\; 0
+  \qquad \text{for all } \bm{x} \ne {\bm{0}}.$$ Equivalently: wherever the input cannot influence $V$ ($L_g V = 0$), the drift must already be dissipating ($L_f V < 0$).
+:::
+
+If a CLF is known, universal formulas produce controllers --- e.g. *Sontag's formula*, or the *pointwise min-norm* controller: at each $\bm{x}$, the smallest $u$ satisfying $L_f V + L_g V\, u \le -\alpha(\left\lVert \bm{x} \right\rVert)$, a one-dimensional QP solved in closed form (and, with input bounds and multiple constraints, exactly the CLF-QP controllers popular in modern robotics --- a per-timestep convex program, *Optimization Methods* again). The hard part is finding $V$; the next three sections are, in essence, three systematic ways to do so for structured systems.
+
+# [10.3]{.header-section-number} Feedback linearization {#sec:ch10-fl}
+
+Some nonlinearities can be *deleted*. For the pendulum $\ddot\theta = -\tfrac{g}{l} \sin\theta + \tfrac{u}{m l^2}$, choose []{#eq:ch10-fl-pendulum}$$u \;=\; m l^2 \Bigl( v + \tfrac{g}{l} \sin\theta \Bigr)
+  \qquad \Longrightarrow \qquad \ddot\theta = v :
+ \tag{10.1}$$ the loop from $v$ to $\theta$ is an exact double integrator, *everywhere in the state space*, and any linear design for $v$ (pole placement, LQR) applies globally. For tracking $\theta_{\text{ref}}(t)$: $v = \ddot\theta_{\text{ref}} - k_2 (\dot\theta -
+\dot\theta_{\text{ref}}) - k_1 (\theta - \theta_{\text{ref}})$ makes the tracking error $e$ obey $\ddot e + k_2 \dot e + k_1 e = 0$ --- linear, by construction, at every amplitude. The notebook measures the payoff: tracking a $1.5$-rad swing, exact cancellation beats the linearized-LQR tracker by a factor $\approx 50$ in RMS error.
+
+In general ★: differentiate the output $y = h(\bm{x})$ until the input appears --- the number of differentiations is the *relative degree* $r$ --- and set the $r$-th derivative to $v$ by inverting the (nonzero) coefficient of $u$. Three honest caveats:
+
+- **It spends model accuracy as fuel.** The cancellation [(10.1)](#eq:ch10-fl-pendulum) is exact only if $m, l, g$ are; errors leave a residual nonlinearity *scaled by the design's aggressiveness*. (Sliding mode, Section [10.4](#sec:ch10-smc), is the fix when uncertainty is the point.)
+
+- **It cancels indiscriminately** --- including nonlinearities that were *helping* (a stabilizing damping term gets cancelled and re-imposed with the model's sign). Energy-based designs (Problem Set; passivity) are more frugal.
+
+- **Internal dynamics.** If $r < n$, the unobserved remainder --- the *zero dynamics* --- must be stable (minimum phase); feedback linearization silently bets on it.
+
+# [10.4]{.header-section-number} Sliding-mode control {#sec:ch10-smc}
+
+Suppose the model is wrong in a bounded way: $\ddot\theta = -\tfrac{g}{l}\sin\theta +
+\tfrac{u + d}{ml^2}$ with unknown $\left\lvert d \right\rvert \le D$ (a *matched* disturbance --- it enters where the input does). Define the *sliding surface* $$s \;=\; \dot e + \lambda e \qquad (\lambda > 0),$$ a one-dimensional recipe for the error to die: on $s = 0$, $e(t) \to 0$ like $e^{-\lambda t}$, regardless of dynamics. The controller has two jobs: reach the surface, then stay.
+
+::: {#prop:ch10-smc .thm-block .thm-proposition}
+**Proposition 10.4.1** (Reaching and invariance ★). Take $u = u_{\text{eq}}(\bm{x}) - K \mathop{\mathrm{\mathbf{sign}}}(s)$, where $u_{\text{eq}}$ cancels the *nominal* dynamics on $\dot s$ and $K > D + \eta\, m l^2$. Then $V = \tfrac12 s^2$ satisfies $\dot V \le -\eta \left\lvert s \right\rvert$: the surface is reached in *finite time* and is invariant thereafter, for every disturbance with $\left\lvert d \right\rvert \le D$.
+:::
+
+The $\mathop{\mathrm{\mathbf{sign}}}$ term is the point: it dominates the uncertainty by brute force rather than cancelling it by knowledge. The cost is *chattering* --- in discrete time (or with actuator dynamics) the control switches sign every few samples, exciting unmodeled modes and wearing hardware. Standard fix: replace $\mathop{\mathrm{\mathbf{sign}}}(s)$ by the saturation $\operatorname{sat}(s / \phi)$ --- a *boundary layer* of width $\phi$ --- trading the exact $s = 0$ for convergence to a residual band $\left\lvert e \right\rvert \lesssim \phi / \lambda$, with chattering gone. The notebook quantifies the whole story: with a $20\%$ mass error *and* a persistent disturbance, sliding mode converges where LQR limit-cycles; the raw controller switches sign $\sim 700$ times per $10\,$s and the boundary layer cuts that to $\sim 10$ at negligible accuracy cost.
+
+# [10.5]{.header-section-number} Backstepping ★ {#sec:ch10-backstepping}
+
+For cascades in *strict feedback form*, $$\dot x_1 = f_1(x_1) + x_2, \qquad \dot x_2 = f_2(x_1, x_2) + u ,$$ build the CLF recursively. Step 1: pretend $x_2$ is the input and choose a stabilizing *virtual control* $x_2 = \alpha(x_1)$ with Lyapunov function $V_1 = \tfrac12 x_1^2$. Step 2: penalize the discrepancy $z = x_2 - \alpha(x_1)$ with $V_2 = V_1 + \tfrac12 z^2$ and pick the *real* input $u$ to make $\dot V_2 < 0$ --- which is always possible because $u$ enters $\dot z$ directly; the derivative of $\alpha$ is compensated exactly. Iterating handles chains of any length (each integrator costs one "step back"). Backstepping is the systematic CLF factory for triangular systems --- and, unlike feedback linearization, it can *keep* useful nonlinearities (choose $\alpha$ to exploit, not cancel, $f_1$).
+
+# [10.6]{.header-section-number} Input-to-state stability {#sec:ch10-iss}
+
+"Stable" must survive disturbances to be an engineering claim.
+
+::: {#def:ch10-iss .thm-block .thm-definition}
+**Definition 10.6.1** (ISS ★). $\dot{\bm{x}} = f(\bm{x}, \bm{d})$ is *input-to-state stable* if $$\left\lVert \bm{x}(t) \right\rVert \;\le\; \beta\bigl(\left\lVert \bm{x}(0) \right\rVert, t\bigr) +
+  \gamma\Bigl(\sup_{\tau \le t} \left\lVert \bm{d}(\tau) \right\rVert\Bigr)$$ for a class-$\mathcal{KL}$ function $\beta$ (decaying transient) and class-$\mathcal{K}$ gain $\gamma$: the state converges to a ball whose radius scales with the disturbance --- zero disturbance recovers asymptotic stability.
+:::
+
+ISS is verified by a Lyapunov dissipation inequality with a disturbance-dependent remainder, and --- its killer feature --- it *composes*: cascades and feedback interconnections of ISS systems are ISS under a small-gain condition. This is the grammar in which modern guarantees are written, including the "bounded model error $\Rightarrow$ bounded tracking degradation" statements of adaptive control (Chapter 11) and learning-based control (Chapter 18): the sliding-mode boundary layer's residual band and the CLF-QP's graceful degradation are both ISS statements in disguise.
+
+# [10.7]{.header-section-number} Choosing among them {#sec:ch10-choice}
+
+::: center
+|  | **needs** | **buys** | **costs** |
+|:---|:---|:---|:---|
+| CLF-QP | a CLF | pointwise-optimal, constraints | finding $V$ |
+| feedback lin. | accurate model, min. phase | global linear behavior | fragile to model error |
+| sliding mode | uncertainty *bound* | finite-time, robust | chattering / band |
+| backstepping | triangular structure | systematic CLF | gain growth in long chains |
+:::
+
+The lens-A comparison is worth making explicit: iLQR/MPC (Chapters 6--7) *optimize* through nonlinearity numerically each step; this chapter's methods *restructure* it analytically once. Optimization buys generality and constraint handling; structure buys guarantees, speed, and disturbances handled by design. Production systems routinely nest them --- an MPC planner atop a feedback-linearized or sliding inner loop --- and Chapter 11 takes up the question this chapter keeps deferring: what to do when even the uncertainty bound must be learned.

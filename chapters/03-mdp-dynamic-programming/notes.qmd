@@ -1,0 +1,146 @@
+---
+title: 'Chapter 3: MDPs & Dynamic Programming'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+This is the root chapter. The Markov decision process gives Definition [1.2.1](../01-introduction/notes.qmd#def:ch1-sdp) its standard mathematical form, and *dynamic programming* --- Bellman's principle that a long problem decomposes into a one-step problem plus a shorter problem --- gives the universal solution principle. We derive the Bellman expectation and optimality equations, solve finite-horizon problems by backward induction, and solve infinite-horizon discounted problems by value iteration and policy iteration, with convergence guaranteed by the contraction theory of Chapter 2. Everything that follows in this course --- LQR, MPC, Q-learning, policy gradients, online control --- is a way of solving, approximating, or learning the objects defined here.
+:::
+
+# [3.1]{.header-section-number} Markov decision processes {#sec:ch3-mdp}
+
+::: {#def:ch3-mdp .thm-block .thm-definition}
+**Definition 3.1.1** (Markov decision process). A (finite, stationary) *Markov decision process* (MDP) is a tuple $({\mathcal{S}}, {\mathcal{A}}, P, c, \gamma)$: a finite state space ${\mathcal{S}}$; a finite action space ${\mathcal{A}}$ (write ${\mathcal{A}}(s)$ for the actions admissible in $s$); transition probabilities $P(s' \mid s, a)$; a stage cost $c(s, a)$ (bounded: $\left\lvert c \right\rvert \le c_{\max}$); and, for infinite-horizon problems, a discount factor $\gamma\in [0, 1)$.
+:::
+
+A *stationary deterministic policy* is a map $\pi: {\mathcal{S}}\to {\mathcal{A}}$; more generally policies may randomize and depend on time. Fixing a policy closes the loop: the state process becomes a Markov chain with transition matrix $P^\pi_{ss'} = P(s' \mid s, \pi(s))$ and cost vector $c^\pi_s = c(s, \pi(s))$ --- an object Chapter 2 taught us to analyze.
+
+::: {#def:ch3-value .thm-block .thm-definition}
+**Definition 3.1.2** (Value functions). For the discounted problem, the *value* of policy $\pi$ and the *optimal value* are $$V^\pi(s) = {\mathbb{E}}_{}\!\left[\sum_{t=0}^{\infty} \gamma^t c(s_t, a_t) \,\Bigm|\, s_0 = s,\
+  a_t = \pi(s_t)\right],
+  \qquad
+  V^\star(s) = \min_{\pi} V^\pi(s),$$ and the *action-value* (Q-)functions carry the same information one action deeper: $$Q^\pi(s, a) = c(s, a) + \gamma\sum_{s'} P(s' \mid s, a)\, V^\pi(s'),
+  \qquad
+  Q^\star(s, a) = c(s, a) + \gamma\sum_{s'} P(s' \mid s, a)\, V^\star(s').$$ Both are finite: $\left\lvert V \right\rvert \le c_{\max} / (1 - \gamma)$. Discounting can be read economically (interest rate), probabilistically (termination with probability $1 - \gamma$ each step), or pragmatically (it buys the contraction below).
+:::
+
+# [3.2]{.header-section-number} The Bellman equations {#sec:ch3-bellman}
+
+Condition on the first transition and use the tower property (Example [2.4.1](../02-mathematical-background/notes.qmd#ex:ch2-tower)); the Markov property makes the tail problem a copy of the original:
+
+::: {#thm:ch3-expectation .thm-block .thm-theorem}
+**Theorem 3.2.1** (Bellman expectation equation). $V^\pi$ is the unique solution of the linear system []{#eq:ch3-pe}$$V^\pi(s) \;=\; c(s, \pi(s)) + \gamma\sum_{s'} P(s' \mid s, \pi(s))\,
+  V^\pi(s'),
+  \qquad \text{i.e.} \quad
+  V^\pi= \bm{c}^\pi+ \gamma\bm{P}^\pi V^\pi.
+ \tag{3.1}$$
+:::
+
+Since $\rho(\gamma\bm{P}^\pi) \le \gamma< 1$, the matrix $\bm{I} - \gamma\bm{P}^\pi$ is invertible and $V^\pi= (\bm{I} - \gamma\bm{P}^\pi)^{-1} \bm{c}^\pi$: *policy evaluation is a linear solve* --- for $\left\lvert {\mathcal{S}} \right\rvert$ up to a few thousands, one line of NumPy.
+
+::: {#thm:ch3-optimality .thm-block .thm-theorem}
+**Theorem 3.2.2** (Bellman optimality equation). $V^\star$ is the unique solution of []{#eq:ch3-boe}$$V(s) \;=\; \min_{a \in {\mathcal{A}}(s)} \Bigl[ c(s, a) + \gamma\sum_{s'}
+  P(s' \mid s, a)\, V(s') \Bigr]
+  \;=\; ({\mathcal{T}}V)(s),
+ \tag{3.2}$$ and any policy that is *greedy* with respect to $V^\star$ --- i.e. $\pi^\star(s) \in \mathop{\mathrm{arg\,min}}_a Q^\star(s, a)$ --- is optimal. In particular, a stationary deterministic optimal policy exists.
+:::
+
+Equation [(3.2)](#eq:ch3-boe) is the single most important equation of this course. Its operator form $V= {\mathcal{T}}V$ says the optimal value function is a *fixed point*; Chapter 2 told us exactly what to do with fixed points.
+
+::: {#thm:ch3-contraction .thm-block .thm-theorem}
+**Theorem 3.2.3** (${\mathcal{T}}$ is a contraction ★). The Bellman optimality operator ${\mathcal{T}}$ (and each policy's expectation operator ${\mathcal{T}}^\pi$) is a $\gamma$-contraction on $({\mathbb{R}}^{\left\lvert {\mathcal{S}} \right\rvert},
+\left\lVert \cdot \right\rVert_\infty)$: $$\left\lVert {\mathcal{T}}V_1 - {\mathcal{T}}V_2 \right\rVert_\infty \;\le\; \gamma\,
+  \left\lVert V_1 - V_2 \right\rVert_\infty .$$
+:::
+
+::: proof
+★ Fix $s$ and let $a_2^\star$ attain the minimum in $({\mathcal{T}}V_2)(s)$. Then $$({\mathcal{T}}V_1)(s) - ({\mathcal{T}}V_2)(s)
+  \;\le\; \Bigl[c(s, a_2^\star) + \gamma\textstyle\sum_{s'} P(s' \mid s, a_2^\star)
+  V_1(s')\Bigr] - \Bigl[c(s, a_2^\star) + \gamma\sum_{s'} P(s' \mid s, a_2^\star)
+  V_2(s')\Bigr]$$ $$= \gamma\textstyle\sum_{s'} P(s' \mid s, a_2^\star)\bigl(V_1(s') -
+  V_2(s')\bigr) \;\le\; \gamma\left\lVert V_1 - V_2 \right\rVert_\infty ,$$ using that the same (possibly suboptimal for $V_1$) action upper-bounds the min, and that probabilities average. Swapping the roles of $V_1, V_2$ gives the absolute-value bound at every $s$; take the max. Uniqueness in Theorems [3.2.1](#thm:ch3-expectation)--[3.2.2](#thm:ch3-optimality) is then Banach (Theorem [2.3.2](../02-mathematical-background/notes.qmd#thm:ch2-banach)).
+:::
+
+# [3.3]{.header-section-number} Finite horizon: backward induction {#sec:ch3-backward}
+
+For a finite horizon the fixed-point machinery is unnecessary --- time itself provides the recursion. With $J_H(s) = c_H(s)$ (terminal cost), []{#eq:ch3-backward}$$J_t(s) \;=\; \min_{a \in {\mathcal{A}}(s)} \Bigl[ c(s, a) + \sum_{s'} P(s' \mid s, a)\,
+  J_{t+1}(s') \Bigr],
+  \qquad t = H- 1, \dots, 0,
+ \tag{3.3}$$ computes the exact optimal cost-to-go in one backward sweep, and the minimizing action at $(t, s)$ *is* the optimal (time-varying) policy. Cost: $O(H\left\lvert {\mathcal{S}} \right\rvert^2
+\left\lvert {\mathcal{A}} \right\rvert)$ --- DP's blessing (exactness, one sweep) and curse (the state space appears squared) in one line. Chapter 5 will run exactly this recursion on linear-quadratic problems, where it collapses to a matrix recursion (Riccati); Chapter 16's MCTS approximates it by sampling.
+
+# [3.4]{.header-section-number} Infinite horizon: value iteration and policy iteration {#sec:ch3-vi-pi}
+
+## [3.4.1]{.header-section-number} Value iteration
+
+Banach iteration applied to ${\mathcal{T}}$: $$V_{k+1} \;=\; {\mathcal{T}}V_k, \qquad V_0 \text{ arbitrary}.$$
+
+::: {#cor:ch3-vi .thm-block .thm-corollary}
+**Corollary 3.4.1** (Convergence of value iteration ★). $\left\lVert V_k - V^\star \right\rVert_\infty \le \gamma^k \left\lVert V_0 -
+V^\star \right\rVert_\infty$, and the stopping rule $\left\lVert V_{k} - V_{k-1} \right\rVert_\infty \le \varepsilon (1 - \gamma) / \gamma$ certifies $\left\lVert V_k - V^\star \right\rVert_\infty \le \varepsilon$ (Theorem [2.3.2](../02-mathematical-background/notes.qmd#thm:ch2-banach)(3)). Moreover the greedy policy with respect to $V_k$ is optimal once $\left\lVert V_k - V^\star \right\rVert_\infty$ is smaller than half the smallest action gap --- the *policy* typically converges long before the *values* do.
+:::
+
+## [3.4.2]{.header-section-number} Policy iteration
+
+Alternate the two Bellman theorems: evaluate, then improve.
+
+:::: center
+::: minipage
+**Policy iteration.** Start from any $\pi_0$; repeat:\
+1. *Evaluate:* solve $V^{\pi_k} = (\bm{I} - \gamma\bm{P}^{\pi_k})^{-1} \bm{c}^{\pi_k}$.\
+2. *Improve:* $\pi_{k+1}(s) \in \mathop{\mathrm{arg\,min}}_a \bigl[ c(s, a) +
+\gamma\sum_{s'} P(s' \mid s, a) V^{\pi_k}(s') \bigr]$.\
+Stop when $\pi_{k+1} = \pi_k$.
+:::
+::::
+
+::: {#thm:ch3-pi .thm-block .thm-theorem}
+**Theorem 3.4.2** (Policy improvement ★). $V^{\pi_{k+1}} \le V^{\pi_k}$ componentwise, with equality iff $\pi_k$ is optimal. Consequently policy iteration terminates in finitely many iterations (there are finitely many policies) at an optimal policy.
+:::
+
+::: {.proof name="Proof sketch ★"}
+By construction ${\mathcal{T}}^{\pi_{k+1}} V^{\pi_k} = {\mathcal{T}}V^{\pi_k}
+\le {\mathcal{T}}^{\pi_k} V^{\pi_k} = V^{\pi_k}$. Monotonicity of ${\mathcal{T}}^{\pi_{k+1}}$ (it averages and adds constants) lets us apply it repeatedly: $V^{\pi_k} \ge {\mathcal{T}}^{\pi_{k+1}} V^{\pi_k} \ge
+({\mathcal{T}}^{\pi_{k+1}})^2 V^{\pi_k} \ge \dots \to V^{\pi_{k+1}}$. If equality holds, $V^{\pi_k}$ solves the optimality equation, so $\pi_k$ is optimal by Theorem [3.2.2](#thm:ch3-optimality).
+:::
+
+#### Which to use?
+
+Value iteration does $O(\left\lvert {\mathcal{S}} \right\rvert^2 \left\lvert {\mathcal{A}} \right\rvert)$ work per (cheap) iteration and needs $O\bigl(\frac{\log(1/\varepsilon)}{1 - \gamma}\bigr)$ of them --- painful as $\gamma\to 1$. Policy iteration does more work per iteration (a linear solve) but converges in remarkably few steps --- rarely more than a dozen in practice, and never more than $O\bigl(\frac{\left\lvert {\mathcal{S}} \right\rvert \left\lvert {\mathcal{A}} \right\rvert}{1 - \gamma} \log \frac{1}{1 -
+\gamma}\bigr)$ ★. The notebook makes the contrast concrete: on a $54$-state gridworld ($\gamma= 0.95$), value iteration takes $28$ sweeps to drive the sup-norm error to $10^{-10}$ (and its greedy policy is already optimal after $8$), where policy iteration terminates *exactly* in $10$. *Modified* policy iteration --- evaluate only approximately, with a few backup sweeps --- interpolates, and is usually the practical winner.
+
+# [3.5]{.header-section-number} The linear-programming form ★ {#sec:ch3-lp}
+
+Dynamic programming is secretly a linear program --- the bridge between this course and its prerequisite. Since ${\mathcal{T}}$ is monotone, any $V$ with $V\le {\mathcal{T}}V$ satisfies $V\le V^\star$ (apply ${\mathcal{T}}$ repeatedly). So $V^\star$ is the *largest* $V$ dominated by its own backup: []{#eq:ch3-lp}$$\begin{aligned}
+    \mathop{\mathrm{maximize}}_{V\in {\mathbb{R}}^{\left\lvert {\mathcal{S}} \right\rvert}}\quad & \textstyle\sum_s \mu_0(s)\, V(s) \\
+    \text{subject to}\quad\quad & V(s) \le c(s, a) + \gamma\textstyle\sum_{s'} P(s' \mid s, a)\,
+    V(s') \qquad \forall\, (s, a),
+  \end{aligned}
+ \tag{3.4}$$ for any strictly positive weights $\mu_0$. The constraints are linear in $V$; at the optimum, the constraint at $(s, a)$ is tight exactly when $a$ is optimal at $s$. The LP dual's variables $\lambda(s, a) \ge 0$ are *discounted occupancy measures* --- expected discounted visit counts to $(s, a)$ --- and complementary slackness recovers the optimal policy from the support of $\lambda$ (see *Optimization Methods*, Ch. 6 for the duality toolkit). Beyond elegance, this formulation matters: it is how constrained MDPs are solved in Chapter 19, and the seed of approximate-DP methods that replace $V$ by a parameterized family.
+
+# [3.6]{.header-section-number} The inventory problem, solved {#sec:ch3-inventory}
+
+The notebook closes the loop on the running example. Discretizing the Chapter 1 inventory problem (stock in $\{-20, \dots, 40\}$, uniform demand, $p = 1$, $h = 2$, $b = 6$, $\gamma= 0.95$) and running value iteration yields the optimal policy --- which turns out to be exactly a *base-stock* policy, ordering up to a level $S^\star$ wherever stock is below it. The heuristic of Chapter 1 had the right *shape* (this is a theorem of inventory theory: the DP optimum for this cost structure is always base-stock ★), and DP finds the right *level*: $S^\star = 6$ rather than the newsvendor's $5$, worth about $5\%$ of total discounted cost --- and simulation of the DP policy reproduces the DP value function's prediction to within Monte-Carlo error ($215.2 \pm 0.4$ vs. $215.3$), a satisfying end-to-end check. Two general morals: DP both *finds* optimal policies and *certifies the structure* of good heuristics; and once the state space is discretized, thirty lines of NumPy solve the problem exactly.
+
+# [3.7]{.header-section-number} What breaks at scale --- and the map of the course {#sec:ch3-curse}
+
+Exact DP needs (i) the model $P, c$, (ii) a state space small enough to enumerate, and (iii) an action minimization we can perform. Each failure mode is a branch of this course:
+
+::: center
+| **What fails** | **Fix** | **Where** |
+|:---|:---|:---|
+| $\left\lvert {\mathcal{S}} \right\rvert$ enormous, dynamics linear-quadratic | Riccati: DP in closed form | Ch. 5 |
+| Constraints, nonlinear dynamics | optimize over horizons (MPC, iLQR) | Ch. 6--7 |
+| Model $P, c$ unknown | sample the backups: TD, Q-learning | Ch. 12--13 |
+| ${\mathcal{S}}$ continuous / huge, model unknown | approximate $V$ or $\pi$ | Ch. 14--15 |
+| Model unknown but learnable | learn it, then plan (Dyna, MCTS) | Ch. 16 |
+| No distribution at all | no-regret online decisions | Ch. 17--18 |
+:::
+
+Keep [(3.2)](#eq:ch3-boe) in view throughout: every algorithm in this course is the Bellman equation, adapted to what you know and what you can compute.

@@ -1,0 +1,56 @@
+---
+title: 'Problem Set 3: MDPs & Dynamic Programming'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/03_value_policy_iteration.ipynb`.*
+
+# Problem 1: Bellman operator properties ★ {#problem-1-bellman-operator-properties .unnumbered}
+
+Let ${\mathcal{T}}$ be the Bellman optimality operator of a finite discounted MDP.
+
+(a) (*Monotonicity.*) Show that $V_1 \le V_2$ (componentwise) implies ${\mathcal{T}}V_1 \le {\mathcal{T}}V_2$.
+
+(b) (*Constant shift.*) Show that ${\mathcal{T}}(V+ \alpha {\bm{1}}) = {\mathcal{T}}V
+        + \gamma\, \alpha\, {\bm{1}}$ for any scalar $\alpha$.
+
+(c) Use (a) and (b) alone --- no explicit contraction argument --- to prove $\left\lVert {\mathcal{T}}V_1 - {\mathcal{T}}V_2 \right\rVert_\infty \le \gamma\left\lVert V_1 -
+        V_2 \right\rVert_\infty$. (So monotonicity + discounted shift *is* the contraction; this argument recurs for approximate DP in Chapter 14.)
+
+# Problem 2: Backward induction by hand {#problem-2-backward-induction-by-hand .unnumbered}
+
+A machine is either *working* (W) or *broken* (B). Each day you choose: *run* it (if W: profit $-c(s, a) = 4$, but it breaks by next morning with probability $0.3$) or *service* it (profit $0$; if W it stays W; if B it is repaired and is W next morning with probability $0.8$, else stays B). Running a broken machine is not allowed; a broken machine left unserviced stays broken (profit $0$). Horizon $H= 3$ days, no terminal value, no discounting. Using costs $=$ negative profits, compute $J_t(s)$ for $t = 3, 2, 1, 0$ and both states, and give the optimal policy. Where does the optimal action depend on the time remaining?
+
+# Problem 3: Value iteration, policy iteration, and $\gamma\to 1$ {#problem-3-value-iteration-policy-iteration-and-gammato-1 .unnumbered}
+
+Implement VI and PI for *both* MDPs of the example notebook --- the cliff gridworld and the inventory problem (reuse its MDP tensors) --- and study the effect of the discount factor.
+
+(a) For $\gamma\in \{0.9, 0.95, 0.99, 0.999\}$ and both MDPs, report: VI sweeps to $\left\lVert V_k - V_{k-1} \right\rVert_\infty < 10^{-8}$, and PI iterations to exact termination.
+
+(b) For the inventory MDP, plot VI sweep counts against $\frac{1}{1 - \gamma}$ (log--log). What relationship do you observe, and which result of the chapter predicts it?
+
+(c) The gridworld's sweep counts behave completely differently. Explain why, and reconcile with Corollary [3.4.1](notes.qmd#cor:ch3-vi). (Hint: where do the gridworld's trajectories end up, and what does that do to $\left\lVert {\mathcal{T}}^k V_1 - {\mathcal{T}}^k V_2 \right\rVert_\infty$?)
+
+(d) Explain *why* PI's iteration count barely moves in either MDP while VI's explodes on the inventory problem. What does each iteration of PI accomplish that a VI sweep does not?
+
+# Problem 4: The LP form and its dual ★ {#problem-4-the-lp-form-and-its-dual .unnumbered}
+
+Consider the LP form of discounted DP from the notes (Section [3.5](notes.qmd#sec:ch3-lp)): maximize $\sum_s \mu_0(s) V(s)$ subject to $V(s) \le c(s,a) + \gamma\sum_{s'} P(s' \mid s, a) V(s')$ for all $(s, a)$, with weights $\mu_0(s) > 0$, $\sum_s \mu_0(s) = 1$.
+
+(a) Write down the LP dual. Show its variables $\lambda(s, a) \ge 0$ satisfy the *flow constraints* $\sum_a \lambda(s', a) = \mu_0(s') + \gamma\sum_{s, a} P(s' \mid s, a)
+        \lambda(s, a)$ for all $s'$, and interpret $\lambda(s, a)$ as expected discounted visit-counts.
+
+(b) Show that the dual objective is $\sum_{s, a} \lambda(s, a)\, c(s, a)$ and that an optimal policy can be read off as $\pi(s) = a$ whenever $\lambda(s, a) > 0$ (why is there, for some optimal $\lambda$, at most one such $a$ per state?).
+
+(c) Solve the weather-profit MDP of Problem Set 2 (two states; add a second action in each state of your own design) with CVXPY, and verify that the LP value matches value iteration. (*Optimization Methods*, Ch. 5--6 supplies all needed LP machinery.)
+
+# Problem 5: Coding: how good is receding-horizon myopia? {#problem-5-coding-how-good-is-receding-horizon-myopia .unnumbered}
+
+A preview of Chapter 6's central idea. For the inventory MDP of the example notebook ($\gamma= 0.95$), implement the *$k$-step lookahead policy*: at state $s$, choose the first action of an optimal $k$-step plan whose terminal value is $0$ (i.e. run backward induction for $k$ steps with $J_k \equiv 0$ and act greedily with respect to it).
+
+(a) Implement the lookahead policy for $k \in \{1, 2, 4, 8, 16\}$ and estimate each policy's expected discounted cost from $s_0 = 0$ by simulation ($\ge 2000$ runs).
+
+(b) Compare against the exact optimum $V^\star(0)$ and plot the suboptimality gap versus $k$ (log scale). At what $k$ is the gap within Monte-Carlo error of zero?
+
+(c) Explain the trend using the contraction: $k$-step lookahead with terminal value $0$ acts greedily with respect to ${\mathcal{T}}^k {\bm{0}}$; bound $\left\lVert {\mathcal{T}}^k {\bm{0}}- V^\star \right\rVert_\infty$ and relate. Why does myopia ($k = 1$) fail so badly for this problem in particular?

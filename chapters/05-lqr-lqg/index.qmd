@@ -1,9 +1,10 @@
 ---
-title: "Chapter 5: LQR & LQG"
-subtitle: "Where dynamic programming and control theory meet"
+title: 'Chapter 5: LQR & LQG'
 ---
 
 {{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
 
 ::: {.grid}
 ::: {.g-col-12 .g-col-md-3}
@@ -23,25 +24,27 @@ subtitle: "Where dynamic programming and control theory meet"
 ## Summary
 
 The crown jewel where dynamic programming and control theory meet. For linear dynamics and
-quadratic costs, Chapter 3's backward induction collapses to a matrix recursion, the
-**Riccati equation**, and the optimal policy is **linear state feedback** $u = -K_t x$,
+quadratic costs, Chapter 3's backward induction collapses to a matrix recursion — the
+**Riccati equation** — and the optimal policy is **linear state feedback** $u = -K_t x$,
 computable exactly in any dimension. We derive the finite-horizon recursion from DP, pass to
 the infinite horizon (algebraic Riccati equation, stabilizing gains ★), show that additive
 noise leaves the gain unchanged (**certainty equivalence**), state the **Kalman filter** as the
 estimation twin, and combine them into **LQG** via the **separation principle**. LQR is the
 benchmark that every learning method of Semester II is measured against.
 
-## Learning objectives
+## Learning Objectives
 
 After this chapter, students can:
 
 1. Derive the finite-horizon **Riccati recursion** from backward induction ★ and implement it.
 2. Solve the infinite-horizon problem via the **algebraic Riccati equation**, state the
    stabilizability/detectability conditions ★, and verify closed-loop stability.
+
 3. Explain and use **certainty equivalence** for additive-noise LQR.
 4. Implement the **Kalman filter** recursion and relate it to the Riccati equation by duality.
 5. Assemble and simulate an **LQG** controller (estimator + regulator) and state precisely
    what the **separation principle** does and does not guarantee.
+
 6. Tune $Q, R$ weights and predict the qualitative effect on gains, poles, and transients.
 
 ## Prerequisites
@@ -57,7 +60,7 @@ After this chapter, students can:
 | Lecture notes | [PDF](pdf/notes.pdf) |
 | Slides | [PDF](pdf/slides.pdf) |
 | Problem set | [PDF](pdf/pset.pdf) |
-| Example notebook | [.ipynb](05_lqr_lqg.ipynb){download="05_lqr_lqg.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sdm-site-demo/blob/main/chapters/05-lqr-lqg/05_lqr_lqg.ipynb) |
+| Example notebook | [.ipynb](05_lqr_lqg.ipynb){download="05_lqr_lqg.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/05-lqr-lqg/05_lqr_lqg.ipynb) |
 
 ## Reading
 

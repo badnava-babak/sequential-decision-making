@@ -1,0 +1,102 @@
+---
+title: 'Chapter 11: Robust & Adaptive Control ★'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+Every guarantee in Chapters 5--10 was conditional on the model; this chapter makes the condition itself the object of design. Three postures toward an unknown plant: design for a *set* of models and accept the worst case (robust control); estimate the model *while* controlling it (adaptive control); or spend data up front to learn the model, then design (system identification). Each has a clean core we develop --- the small-gain theorem and an $H_\infty$ overview; MRAC with its Lyapunov proof; least-squares identification with its feedback traps --- and each has a price: conservatism, transients and excitation requirements, and experiment cost, respectively. This is the course's hinge: Semester II asks the same three questions with data-driven tools, and the handoff --- what control theory already knows about learning to control --- is made explicit.
+:::
+
+# [11.1]{.header-section-number} Uncertainty as a design object {#sec:ch11-uncertainty}
+
+A model is a point; the truth is somewhere in a neighborhood. Two standard ways to say so:
+
+- **Parametric:** $\bm{\theta }\in \Theta$ --- a mass within $\pm 20\%$, a gain of unknown sign. Structured, low-dimensional, natural for adaptation.
+
+- **Norm-bounded (unstructured):** the true plant is $P(\bm{I} + \Delta W)$ with $\left\lVert \Delta \right\rVert \le 1$ --- a frequency-shaped ball around the nominal, capturing *unmodeled dynamics* (flex modes, delays) that no parameter vector describes. Natural for worst-case design.
+
+Chapter 9 taught the diagnostic (colored innovations reveal model error); this chapter is about what to *do*.
+
+# [11.2]{.header-section-number} Robust control {#sec:ch11-robust}
+
+## [11.2.1]{.header-section-number} Margins, and Doyle's warning
+
+Classical margins (gain, phase) measure how much loop perturbation a design tolerates. The cautionary tale from Chapter 5 now gets its content: *LQG has no guaranteed margins* (Doyle, 1978) --- there exist LQG designs, optimal for their noise model, destabilized by an arbitrarily small gain error. Optimality and robustness are different objectives, and a design that squeezes the last drop of nominal performance typically pays in fragility. (LQR *with full state feedback* does have famous margins --- $[1/2, \infty)$ gain, $60°$ phase ★--- which the estimator in the loop destroys; this asymmetry is exactly why output feedback is where robustness theory earns its keep.)
+
+## [11.2.2]{.header-section-number} The small-gain theorem ★
+
+::: {#thm:ch11-smallgain .thm-block .thm-theorem}
+**Theorem 11.2.1** (Small gain ★). Let two stable systems with finite $\ell_2$ gains $\gamma_1, \gamma_2$ be connected in feedback. If $\gamma_1 \gamma_2 < 1$, the interconnection is internally stable.
+:::
+
+Read it as a budget: if the nominal closed loop has gain $\gamma_1$ *from the point where uncertainty enters back to itself*, it tolerates every uncertainty of gain $< 1/\gamma_1$. Robust analysis is then a computation --- bound the relevant closed-loop gain --- and robust *synthesis* is an optimization: shape the controller to minimize that gain. That is $H_\infty$ control: minimize the worst-case (over frequency) amplification of disturbances, $\left\lVert T \right\rVert_\infty = \sup_\omega \sigma_{\max}(T(e^{i\omega}))$, via Riccati equations or LMIs (the same certificate technology as Chapter 8's Lyapunov LMIs; *Optimization Methods*, Ch. 5). The trade is explicit: $H_\infty$ designs are guaranteed against the whole uncertainty ball, and correspondingly conservative on the nominal plant. The ISS small-gain composition of Chapter 10 is this theorem's nonlinear sibling.
+
+# [11.3]{.header-section-number} Adaptive control {#sec:ch11-adaptive}
+
+When uncertainty is parametric and possibly large, estimate it in closed loop.
+
+## [11.3.1]{.header-section-number} MRAC: the canonical loop ★
+
+Scalar plant, unknown parameters: $\dot x = a x + b u$ ($a$ unknown, $b$ of known sign); *reference model* $\dot x_m = -a_m x_m + b_m r(t)$, $a_m > 0$, encoding the desired behavior. Control law $u = k_x(t)\, x + k_r(t)\, r$ with *adaptive gains*, and tracking error $e = x - x_m$.
+
+::: {#thm:ch11-mrac .thm-block .thm-theorem}
+**Theorem 11.3.1** (MRAC convergence ★). With the adaptation laws ($\gamma > 0$) $$\dot k_x = -\gamma\, x\, e\, \mathop{\mathrm{\mathbf{sign}}}(b),
+  \qquad
+  \dot k_r = -\gamma\, r\, e\, \mathop{\mathrm{\mathbf{sign}}}(b),$$ all closed-loop signals remain bounded and the tracking error satisfies $e(t) \to 0$, for *any* unknown $(a, b)$ with the assumed sign of $b$.
+:::
+
+::: {.proof name="Proof sketch ★"}
+There exist ideal gains $(k_x^\star, k_r^\star)$ matching plant to model ($a + b k_x^\star = -a_m$, $b k_r^\star = b_m$). With parameter errors $\tilde k = k - k^\star$, the error dynamics are $\dot e = -a_m e + b(\tilde k_x x + \tilde k_r r)$. Take $V = \tfrac12 e^2 + \frac{\left\lvert b \right\rvert}{2\gamma}(\tilde k_x^2 + \tilde k_r^2)$. Differentiating and substituting the adaptation laws cancels the cross terms exactly, leaving $\dot V = -a_m e^2 \le 0$: $V$ is nonincreasing, so $e, \tilde k$ are bounded; Barbalá's lemma then upgrades square-integrability of $e$ to $e \to 0$.
+:::
+
+Three morals worth stating plainly:
+
+- **The Lyapunov function buys the law.** The adaptation laws are not guessed --- they are *whatever makes the cross terms cancel* in $\dot V$. This is Chapter 10's design philosophy applied to parameters as states.
+
+- **Tracking converges; parameters need not.** $\dot V$ kills only $e$. The gains converge to the ideal ones only under *persistent excitation* --- a reference rich enough that the regressor $(x, r)$ spans all directions. Without it, MRAC tracks perfectly while believing a wrong model (the notebook shows exactly this).
+
+- **The fragile edge.** Pure MRAC can drift under noise/disturbances (parameter drift, bursting); practical schemes add leakage ($\sigma$-modification), dead zones, or projection ★ --- robustness patches on the adaptive core.
+
+## [11.3.2]{.header-section-number} Certainty-equivalence adaptive control
+
+The discrete-time cousin used everywhere: at each step, (i) update a parameter estimate $\hat{\bm{\theta}}_t$ (typically by RLS below), (ii) compute the controller *as if* $\hat{\bm{\theta}}_t$ were true (pole placement, LQR). "Self-tuning regulators." They inherit certainty equivalence's virtue (modularity) and vice (no automatic caution: the loop can be destabilized by a confident wrong estimate before data corrects it) --- the exploration--safety tension that Chapters 12 and 18 treat with regret machinery.
+
+# [11.4]{.header-section-number} System identification {#sec:ch11-sysid}
+
+The third posture: buy the model with data, then design.
+
+## [11.4.1]{.header-section-number} Least squares on regressors
+
+For $\bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t + \bm{w}_t$, stack regressors $\bm{\phi}_t = (\bm{x}_t, \bm{u}_t)$ and targets $\bm{x}_{t+1}$: the parameter estimate is ordinary least squares, $\hat{\bm{\Theta}} = \mathop{\mathrm{arg\,min}}\sum_t \left\lVert \bm{x}_{t+1} -
+\bm{\Theta }\bm{\phi}_t \right\rVert^2$ (*Optimization Methods*, Ch. 5), computable recursively (*RLS*) with a covariance recursion that is --- once again --- a Kalman filter (constant parameters as the state). Consistency holds when the noise is white and the regressor is exciting; the estimate error scales like $\sigma / \sqrt{T \cdot \lambda_{\min}(\text{regressor
+covariance})}$ ★ --- data quantity *and* direction-richness both matter.
+
+## [11.4.2]{.header-section-number} The two traps
+
+- **Closed-loop bias.** If $\bm{u}_t = -\bm{K} \bm{x}_t$ exactly, then $\bm{\phi}_t$ lives on a subspace ($\bm{u}$ determined by $\bm{x}$) and $(\bm{A}, \bm{B})$ is not identifiable --- infinitely many $(\hat{\bm{A}}, \hat{\bm{B}})$ explain the data ($\hat{\bm{A}} + \hat{\bm{B}}\bm{K}$ is all that is pinned down). Fix: inject excitation (dither), switch controllers, or identify the closed loop and back out.
+
+- **Feedback correlation.** When noise feeds back through the controller into future regressors, naive LS can be biased even when identifiable; instrumental variables and prediction-error methods are the classical repairs ★.
+
+Experiment design --- what inputs to apply to learn fastest --- is a convex problem in disguise (maximize $\lambda_{\min}$ of the information matrix under power constraints) and returns as the exploration question of Semester II.
+
+# [11.5]{.header-section-number} The handoff to learning {#sec:ch11-handoff}
+
+Line up the three postures against what comes next:
+
+::: center
+| **control tradition** | **learning sibling** | **where** |
+|:---|:---|:---|
+| robust design over a model set | robust MDPs; distributional shift | Ch. 15, 19 |
+| adaptive control / self-tuning | online RL; certainty-equivalent learning | Ch. 13, 18 |
+| persistent excitation | exploration; optimism/regret | Ch. 12, 17--18 |
+| system identification | model-based RL (learn $f$, then plan) | Ch. 16 |
+| innovations monitoring | off-policy diagnostics; OOD detection | Ch. 14, 19 |
+:::
+
+The vocabularies differ; the problems are the same. What the control tradition contributes is the guarantee culture --- Lyapunov/ISS certificates, margins, excitation conditions; what the learning tradition contributes is scale and generality --- rich function classes, no linear structure needed. Chapter 18 is where the two provably meet (regret bounds *with* stability guarantees for learned LQR); everything between here and there builds the learning side.

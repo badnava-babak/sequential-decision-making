@@ -1,0 +1,56 @@
+---
+title: 'Problem Set 15: Policy Gradient & Actor–Critic'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/15_policy_gradient.ipynb`.*
+
+# Problem 1: The estimator, from scratch {#problem-1-the-estimator-from-scratch .unnumbered}
+
+(a) Derive the likelihood-ratio identity $\nabla_{\bm{\theta}} {\mathbb{E}}_{\tau}[R] = {\mathbb{E}}_{\tau}[R\, \nabla_{\bm{\theta}} \log
+        p_{\bm{\theta}}(\tau)]$ from first principles (differentiate the integral; assume regularity), and show why the transition probabilities drop out of $\nabla\log p_{\bm{\theta}}(\tau)$.
+
+(b) Prove the *causality* refinement: replacing $R(\tau)$ by the return-to-go $G_t$ inside the sum over $t$ leaves the expectation unchanged. (Hint: show ${\mathbb{E}}[ c_k \nabla\log \pi(a_t \mid s_t) ] = 0$ for $k < t$ by conditioning on the history through $s_t$\... careful: through the history up to $a_t$'s choice.)
+
+(c) Prove baselines are unbiased for any $b(s)$, and exhibit a *biased* would-be baseline: show that $b(s, a)$ depending on the action generally breaks the argument.
+
+# Problem 2: The optimal baseline, exactly ★ {#problem-2-the-optimal-baseline-exactly .unnumbered}
+
+For the whole-episode estimator $\hat g = \bm{s}\,(R - b)$ with score $\bm{s} = \sum_t \nabla\log \pi(a_t \mid s_t)$:
+
+(a) Show $\mathop{\mathrm{Var}}(\hat g) := {\mathbb{E}}\left\lVert \hat g \right\rVert^2 - \left\lVert {\mathbb{E}}\hat g \right\rVert^2$ is a quadratic in $b$ minimized at $b^\star = {\mathbb{E}}[\left\lVert \bm{s} \right\rVert^2 R] / {\mathbb{E}}[\left\lVert \bm{s} \right\rVert^2]$.
+
+(b) The notebook measured the parabola's minimum at $b \approx 65$ while the mean return was $54$. Explain the gap: why is $b^\star$ a *score-weighted* mean, and which episodes get up-weighted for a CartPole policy (hint: relate episode length, return, and score magnitude).
+
+(c) State-dependent baselines strictly dominate the best scalar. Show that with $b(s) = V^\pi(s)$ used per-timestep against returns-to-go, the summand's grading signal becomes the *advantage*, and give the variance intuition for why centering per-state beats centering globally.
+
+# Problem 3: Actor--critic and GAE {#problem-3-actorcritic-and-gae .unnumbered}
+
+(a) Show that the one-step TD error $\delta_t = r_t + \gamma V^\pi(s_{t+1})
+        - V^\pi(s_t)$ (with the *true* $V^\pi$) is an unbiased estimate of $A^\pi(s_t, a_t)$.
+
+(b) GAE defines $\hat A_t^{\text{GAE}(\lambda)} = \sum_{k \ge 0} (\gamma
+        \lambda)^k \delta_{t+k}$. Verify the endpoints: $\lambda = 0$ gives $\delta_t$; $\lambda = 1$ telescopes to the MC advantage $G_t - V(s_t)$.
+
+(c) In practice the critic is *wrong* during training. Which endpoint is more sensitive to critic error, and what does that imply about choosing $\lambda$ early vs. late in training?
+
+# Problem 4: Trust regions and the clip ★ {#problem-4-trust-regions-and-the-clip .unnumbered}
+
+(a) Why is Euclidean distance in parameter space the wrong trust-region metric for distributions? Give the standard two-Gaussian example (means fixed, tiny vs. large variance) in one paragraph.
+
+(b) Show that for small steps, $D_{\mathrm{KL}}(\pi_{\bm{\theta}} \Vert
+        \pi_{\bm{\theta }+ \Delta}) \approx \tfrac12 \Delta^{\mathsf{T}}\bm{F}(\bm{\theta}) \Delta$ with $\bm{F}$ the Fisher information --- hence KL trust regions $=$ Fisher-metric steps $=$ natural gradient.
+
+(c) For PPO's clipped objective (the $\min(\rho \hat A, \mathrm{clip}(\rho)\hat A)$ surrogate of the notes): show that the clip makes the surrogate's gradient *zero* in the profitable direction once $\rho_t$ leaves the band, but *not* in the unprofitable direction --- and explain why that asymmetry (via the outer $\min$) is essential.
+
+# Problem 5: Coding: continuous actions and an ablation card {#problem-5-coding-continuous-actions-and-an-ablation-card .unnumbered}
+
+Gymnasium's `Pendulum-v1` has a *continuous* action (torque in $[-2, 2]$) --- the natural habitat of policy gradients.
+
+(a) Implement a Gaussian policy $a \sim \mathcal{N}(\mu_{\bm{\theta}}(s),
+        \sigma_{\bm{\theta}}^2)$ (tanh-squash or clip to the bounds) and train it with PPO-clip (reuse the notebook's skeleton; expect returns rising from $\approx -1500$ toward $\approx -200$).
+
+(b) Produce an *ablation card* over 3 seeds each: full PPO; no advantage normalization; $\lambda = 0$ (pure TD advantages); 1 epoch per batch (no reuse); no entropy bonus. Report final performance and one diagnostic (clipped fraction or entropy) per row.
+
+(c) Close with a five-sentence summary: which ingredients mattered on this task, which were folklore, and how your card compares to the honest-ablation lesson of Chapter 14's notebook.

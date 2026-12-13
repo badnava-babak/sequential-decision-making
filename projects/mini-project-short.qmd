@@ -1,0 +1,45 @@
+---
+title: Mini-Project — Short (6–8 Week) Version
+---
+
+**Sequential Decision Making — Essentials Track**
+
+## Goal
+A focused version of the full project: one sequential decision problem, formalized cleanly
+(Chapter 1's ingredients), solved with **one model-based tool and one learning tool** from
+the short track, and evaluated honestly. Scope: roughly two problem sets' worth of work,
+plus a short report.
+
+## Suggested shapes (pick one, or propose your own)
+
+- **Control**: LQR and/or MPC for a small dynamical system (double integrator, pendulum
+  linearization, thermal model) — design, constraint handling, and a disturbance study
+  (Ch. 5–6).
+
+- **RL on a Gymnasium task**: tabular Q-learning or REINFORCE/PPO on a small environment,
+  with exploration accounting (Ch. 12–13, 15) and, where feasible, a DP or heuristic
+  ground truth to check against (Ch. 3).
+
+- **Sequential decision in operations/finance**: an inventory, pricing, or execution
+  problem solved by DP on a discretized model, with a learning method rediscovering the
+  answer from samples (Ch. 3 + 13; the Ch. 19 capstones are templates).
+
+## Expectations
+
+- Explicit formalization (state/action/dynamics/cost/horizon/information) with a sentence
+  on why the state is Markov.
+
+- A working implementation in the `uv` environment; results reproducible end-to-end.
+- At least one honest diagnostic from the course (learning curve with seeds, regret curve,
+  comparison against exact DP, constraint-satisfaction check).
+
+- A short report (4–6 pages or a well-narrated notebook) + a 5–10 minute presentation.
+
+## Grading rubric (35% of course grade)
+
+| Criterion | Weight |
+|-----------|-------:|
+| Formalization & problem choice | 25% |
+| Correct implementation of both tools | 30% |
+| Evaluation & honesty of analysis | 25% |
+| Reproducibility & clarity | 20% |

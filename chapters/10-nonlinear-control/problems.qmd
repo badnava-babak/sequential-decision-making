@@ -1,0 +1,59 @@
+---
+title: 'Problem Set 10: Nonlinear Control ★'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/10_nonlinear_control.ipynb`.*
+
+# Problem 1: A CLF and its min-norm controller ★ {#problem-1-a-clf-and-its-min-norm-controller .unnumbered}
+
+Consider $\dot x = x^3 + u$ (a system whose drift is destabilizing and *super*-linear).
+
+(a) Show $V(x) = \tfrac12 x^2$ is a CLF, and write the pointwise min-norm controller enforcing $\dot V \le -x^2$. Where does it act, and how hard?
+
+(b) Show that *no globally bounded* controller can globally stabilize this system, and reconcile with (a).
+
+(c) Compare the min-norm controller with the feedback-linearizing controller $u = -x^3 - x$: compute both control laws' magnitudes at $x = 0.1$ and $x = 3$, and comment on "cancel" vs. "dominate where needed."
+
+# Problem 2: Feedback linearization and zero dynamics ★ {#problem-2-feedback-linearization-and-zero-dynamics .unnumbered}
+
+Consider $$\dot x_1 = x_2, \qquad
+  \dot x_2 = -x_1 + (1 - x_1^2)\, x_2 + u, \qquad
+  y = x_1 + \varepsilon x_2, \quad \varepsilon \ge 0 .$$
+
+(a) For $\varepsilon = 0$: compute the relative degree, the linearizing control for $\ddot y = v$, and conclude global input--output linearization with no hidden dynamics.
+
+(b) For $\varepsilon > 0$: show the relative degree drops to $1$, exhibit the first-order zero dynamics, and determine for which $\varepsilon$ they are stable.
+
+(c) Explain in two sentences why a controller that inverts a non-minimum-phase system (unstable zero dynamics) fails in practice even though the output tracks perfectly in the ideal model.
+
+# Problem 3: Sliding-mode margins {#problem-3-sliding-mode-margins .unnumbered}
+
+For the pendulum with matched disturbance ($\left\lvert d \right\rvert \le D$) and the notebook's controller ($s = \omega + \lambda\theta$, wrong mass $\hat m = 0.8 m$):
+
+(a) Derive the reaching condition explicitly: what inequality must the switching gain $K$ satisfy, in terms of $D$, the mass error, and the state, for $\dot V \le -\eta \left\lvert s \right\rvert$ with $V = \tfrac12 s^2$?
+
+(b) The notebook used $K = 4$ with $D = 2$. Estimate the state region where the reaching condition is guaranteed, and explain why convergence was nonetheless observed from $\theta_0 = 2.5$.
+
+(c) With the boundary layer $\operatorname{sat}(s/\phi)$, derive the steady-state tracking-error band $\left\lvert e \right\rvert \lesssim \phi/\lambda$ and check it against the notebook's numbers ($\phi = 0.05$, $\lambda = 3$).
+
+# Problem 4: One step of backstepping ★ {#problem-4-one-step-of-backstepping .unnumbered}
+
+Consider the strict-feedback system $$\dot x_1 = x_1^2 + x_2, \qquad \dot x_2 = u .$$
+
+(a) Choose a virtual control $\alpha(x_1)$ stabilizing the $x_1$-subsystem with $V_1 = \tfrac12 x_1^2$, keeping (do not cancel) any helpful terms. Give $\dot V_1$ under $x_2 = \alpha(x_1)$.
+
+(b) With $z = x_2 - \alpha(x_1)$ and $V_2 = V_1 + \tfrac12 z^2$, derive $u$ such that $\dot V_2 \le -x_1^2 - z^2$, computing $\dot\alpha$ explicitly.
+
+(c) Explain (two sentences) why the same recursive construction fails for the *non*-triangular system $\dot x_1 = x_2^2 + x_1$, $\dot x_2 = u$.
+
+# Problem 5: Coding: energy-shaping swing-up + a nonlinear inner loop {#problem-5-coding-energy-shaping-swing-up-a-nonlinear-inner-loop .unnumbered}
+
+The Chapter-7 problem set met hard-torque-limit swing-up as an optimization headache; solve it here by *structure*. For the pendulum with $\left\lvert u \right\rvert \le 2$ (recall $mgl = 9.81$):
+
+(a) Implement the *energy-shaping* swing-up law $u = k_e\, \dot\theta\, (E_{\text{up}} - E)$ (clipped to $\pm 2$), where $E = \tfrac12 m l^2 \dot\theta^2 - mgl\cos\theta$ and $E_{\text{up}} = mgl$. Explain in one paragraph why this pumps energy monotonically toward the homoclinic level (hint: compute $\dot E$ and note $u$'s sign relative to $\dot\theta$).
+
+(b) Add a *catch*: switch to the linearized LQR (or the notebook's FL law) when $\left\lvert \theta - \pi \bmod 2\pi \right\rvert < 0.4$ and $\left\lvert \dot\theta \right\rvert < 2$ (angles measured from hanging; adapt to your convention). Demonstrate a successful swing-up and catch with $\left\lvert u \right\rvert \le 2$ throughout, from rest at hanging.
+
+(c) Report: number of pumps, time to catch, peak $\left\lvert u \right\rvert$; then re-run with a $20\%$ mass error in the controller and report what survives. Compare, in a short paragraph, with the trajectory-optimization route of Chapter 7's problem set: what did structure buy that optimization struggled with?

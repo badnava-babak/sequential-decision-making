@@ -1,0 +1,73 @@
+---
+title: 'Chapter 8: Feedback Control & Stability'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](08_feedback_stability.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+Pillar B begins: control theory studied for its own sake. Where Pillar A asked "what is the
+optimal trajectory/policy?", this chapter asks the control engineer's questions: **can** this
+system be steered at all (**controllability**), can its state be inferred from its outputs
+(**observability**), how do we place the closed-loop dynamics where we want them (**pole
+placement**), and how is stability **certified** rather than observed (**Lyapunov theory** ★,
+direct method and the Lyapunov equation). These are the concepts LQR quietly relied on
+(stabilizability/detectability in Theorem 5.4) and the language every later chapter's
+guarantees are written in — from MPC's Lyapunov descent to nonlinear control (Ch. 10) and the
+stability side of learned controllers (Ch. 18).
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Test **controllability/observability** by rank and Gramian criteria, exploit duality, and
+   interpret near-singularity (weak controllability) quantitatively.
+
+2. Design full-state feedback by **pole placement** (Ackermann / `place`), and articulate why
+   arbitrary placement is possible iff the system is controllable.
+
+3. Choose sensible pole locations, and explain the cost of aggressive placement (gain size,
+   noise amplification, robustness) vs. LQR's implicit choice.
+
+4. State and prove ★ the basic **Lyapunov theorems** (direct method) and use the **Lyapunov
+   equation** $A^\mathsf{T}PA - P = -Q$ as a computational stability certificate.
+
+5. Connect: LQR's value function is a Lyapunov function; MPC's stability proof (Ch. 6) was a
+   Lyapunov argument; non-normal transients (Ch. 2's PS) are quantified by Lyapunov bounds.
+
+## Prerequisites
+
+- Ch. 2 (linear systems, spectral stability), Ch. 5 (LQR, DARE).
+- Linear algebra: rank, similarity transforms, PSD matrices.
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](08_feedback_stability.ipynb){download="08_feedback_stability.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/08-feedback-stability/08_feedback_stability.ipynb) |
+
+## Reading
+
+- Åström & Murray, *Feedback Systems*, Ch. 7–8.
+- Callier & Desoer / Chen, *Linear System Theory* (controllability chapters).
+- Khalil, *Nonlinear Systems*, Ch. 4 (Lyapunov, ahead of Ch. 10).

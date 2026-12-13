@@ -1,0 +1,56 @@
+---
+title: 'Problem Set 2: Mathematical Background ★'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/02_markov_and_linear_systems.ipynb`.*
+
+# Problem 1: Stationary distributions {#problem-1-stationary-distributions .unnumbered}
+
+Consider the transition matrix $$\bm{P} \;=\; \begin{pmatrix} 1 - a & a \\ b & 1 - b \end{pmatrix},
+  \qquad a, b \in (0, 1].$$
+
+(a) Compute the stationary distribution $\bm{\pi}$ in closed form.
+
+(b) Compute both eigenvalues of $\bm{P}$ and show that the second one is $\lambda_2 = 1 - a - b$. For which $(a, b)$ does the chain fail to converge to $\bm{\pi}$ from every start, and what goes wrong probabilistically?
+
+(c) For $a = 0.1$, $b = 0.5$ (the weather chain of Example [2.1.5](notes.qmd#ex:ch2-weather)), verify numerically that $\left\lVert \bm{\mu}_0 \bm{P}^t - \bm{\pi} \right\rVert_1$ decays like $\left\lvert \lambda_2 \right\rvert^t$.
+
+# Problem 2: Contraction proofs {#problem-2-contraction-proofs .unnumbered}
+
+(a) Show that $g(x) = \tfrac12 x + 3$ is a $\tfrac12$-contraction on ${\mathbb{R}}$, find its fixed point, and verify the a posteriori bound of Theorem [2.3.2](notes.qmd#thm:ch2-banach)(3) after two iterations from $x_0 = 0$.
+
+(b) Show that $g(x) = x + \tfrac{1}{1 + e^{x}}$ (on ${\mathbb{R}}$, usual metric) satisfies $\left\lvert g(x) - g(y) \right\rvert < \left\lvert x - y \right\rvert$ for all $x \ne y$ yet has *no* fixed point. Why does this not contradict Banach's theorem?
+
+(c) ★ Let ${\mathcal{T}}$ be a $\beta$-contraction on a complete metric space and suppose its fixed point is $x^\star$. Show that if $\tilde{\mathcal{T}}$ satisfies $d(\tilde{\mathcal{T}}x, {\mathcal{T}}x) \le \varepsilon$ for all $x$ (an "approximate operator"), then any fixed point $\tilde x$ of $\tilde{\mathcal{T}}$ obeys $d(\tilde x, x^\star) \le \frac{\varepsilon}{1 - \beta}$. (This inequality returns in Chapter 14 as the basic error bound for approximate dynamic programming.)
+
+# Problem 3: Stability classification {#problem-3-stability-classification .unnumbered}
+
+For each matrix, decide (i) whether $\bm{x}_{t+1} = \bm{A} \bm{x}_t$ is asymptotically stable and (ii) whether $\dot{\bm{x}} = \bm{A} \bm{x}$ is asymptotically stable. Justify with eigenvalues. $$\bm{A}_1 = \begin{pmatrix} 0.5 & 1 \\ 0 & 0.8 \end{pmatrix}, \qquad
+  \bm{A}_2 = \begin{pmatrix} -0.5 & 2 \\ 0 & -0.1 \end{pmatrix}, \qquad
+  \bm{A}_3 = \begin{pmatrix} 0 & 1 \\ -2 & 0 \end{pmatrix}, \qquad
+  \bm{A}_4 = \begin{pmatrix} 0.9 & 10 \\ 0 & 0.9 \end{pmatrix}.$$ For $\bm{A}_4$, additionally compute $\left\lVert \bm{x}_1 \right\rVert$ for $\bm{x}_0 = (0, 1)^{\mathsf{T}}$ and comment: what do the eigenvalues *not* tell you about the transient?
+
+# Problem 4: Tower property warm-up for Bellman {#problem-4-tower-property-warm-up-for-bellman .unnumbered}
+
+Let $(X_t)$ be the weather chain of Problem 1(c) ($a = 0.1$, $b = 0.5$; states $\{$S, R$\}$), and define a per-day profit: $g(\text{S}) = 100$, $g(\text{R}) = 20$. Fix $\gamma= 0.9$ and define $V(i) = {\mathbb{E}}\bigl[\sum_{t=0}^{\infty} \gamma^t g(X_t) \mid X_0 = i\bigr]$.
+
+(a) Using the tower property, derive the linear system $V= \bm{g} + \gamma\bm{P}\, V$ (state it componentwise).
+
+(b) Solve it exactly for $V(\text{S})$ and $V(\text{R})$.
+
+(c) Verify your answer by Monte Carlo simulation (report the estimate and its standard error; truncate the horizon so the truncation error is below your standard error).
+
+# Problem 5: Coding: discretization and a spinning satellite {#problem-5-coding-discretization-and-a-spinning-satellite .unnumbered}
+
+A satellite's attitude about one axis obeys $\ddot\theta = u$ (torque input), i.e. $$\dot{\bm{x}} = \bm{A} \bm{x} + \bm{B} u, \qquad
+  \bm{A} = \begin{pmatrix} 0 & 1 \\ 0 & 0 \end{pmatrix}, \quad
+  \bm{B} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}, \quad
+  \bm{x} = (\theta, \dot\theta)^{\mathsf{T}}.$$
+
+(a) Compute $e^{\bm{A} \eta}$ *by hand* (hint: $\bm{A}^2 = {\bm{0}}$) and the exact ZOH pair $(\bm{A}_d, \bm{B}_d)$ for sample time $\eta$.
+
+(b) Verify with `scipy.linalg.expm` for $\eta = 0.1$, and check `control.c2d` (or `scipy.signal.cont2discrete`) agrees with your $\bm{B}_d$.
+
+(c) Simulate the closed loop $u_t = -\bm{k}^{\mathsf{T}}\bm{x}_t$ with $\bm{k} = (1, 1.5)^{\mathsf{T}}$ from $\bm{x}_0 = (1, 0)^{\mathsf{T}}$ using the exact discretization at $\eta \in \{0.1, 0.5, 1.5\}$. Compute $\rho(\bm{A}_d - \bm{B}_d \bm{k}^{\mathsf{T}})$ for each $\eta$ and report which sample rates keep the loop stable. What is the moral for digital control?

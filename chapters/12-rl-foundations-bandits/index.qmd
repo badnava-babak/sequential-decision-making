@@ -1,0 +1,75 @@
+---
+title: 'Chapter 12: RL Foundations & Exploration'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](12_bandits.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+Semester II opens where Semester I's assumptions end: the model is unknown and every
+experiment costs real reward. We frame reinforcement learning as **dynamic programming with
+sampled backups**, then isolate its newest ingredient — **exploration** — in the cleanest
+possible arena: the **multi-armed bandit** (an MDP with one state). **Regret** is defined as
+the field's yardstick ★; greedy and ε-greedy are shown to pay linear or `log`-suboptimal
+regret; and the two great exploration principles are developed with theory: **optimism in
+the face of uncertainty** (UCB1, with its `O(log T)` analysis via Hoeffding ★) and
+**posterior sampling** (Thompson, with Beta–Bernoulli conjugacy). The chapter ties back:
+persistent excitation (Ch. 11) was exploration before it had a yardstick, and the notebook's
+regret curves make sublinear-vs-linear visible at a glance.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Explain precisely which Semester-I assumption RL drops, and why sampled Bellman backups
+   are the bridge (preview of Ch. 13).
+
+2. Define (pseudo-)**regret** and classify algorithms by regret growth: linear (greedy,
+   fixed-ε), `O(log T)` (UCB, Thompson), `O(√T)` worst case.
+
+3. Derive the **UCB1 index** from Hoeffding's inequality and sketch its regret bound ★.
+4. Implement **Thompson sampling** with Beta–Bernoulli updates and explain its Bayesian
+   logic.
+
+5. Run honest bandit experiments: multiple seeds, confidence bands, log-scale regret,
+   per-arm pull counts.
+
+6. Recognize the exploration–exploitation trade-off in earlier clothing (dither/PE of
+   Ch. 11) and later chapters (ε-greedy in Ch. 13, optimism in Ch. 18).
+
+## Prerequisites
+
+- Ch. 3 (MDPs; bandits as one-state MDPs), Ch. 11 (excitation).
+- Probability: concentration (Hoeffding stated ★), Beta/Bernoulli conjugacy.
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](12_bandits.ipynb){download="12_bandits.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/12-rl-foundations-bandits/12_bandits.ipynb) |
+
+## Reading
+
+- Lattimore & Szepesvári, *Bandit Algorithms*, Ch. 1, 7–8, 36.
+- Sutton & Barto, *Reinforcement Learning: An Introduction*, Ch. 2.
+- Russo et al., "A Tutorial on Thompson Sampling."

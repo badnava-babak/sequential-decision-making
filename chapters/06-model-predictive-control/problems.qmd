@@ -1,0 +1,57 @@
+---
+title: 'Problem Set 6: Model Predictive Control'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/06_mpc.ipynb`.*
+
+# Problem 1: MPC as a QP {#problem-1-mpc-as-a-qp .unnumbered}
+
+Consider the MPC problem of the notes with box constraints $\left\lVert \bm{u}_k \right\rVert_\infty \le u_{\max}$, $\left\lVert \bm{G} \bm{x}_k \right\rVert_\infty \le 1$.
+
+(a) By eliminating the states ($\bm{x}_k$ as an affine function of $\bm{x}_0$ and $\bm{u}_{0:k-1}$, Chapter 2), write the problem explicitly as a QP in the stacked input vector: give the Hessian and explain why it is positive definite.
+
+(b) Alternatively *keep* the states as variables with the dynamics as equality constraints. Both forms are correct; compare them: variable count, Hessian sparsity, and which one a structure-exploiting solver prefers for long horizons.
+
+(c) Show the condensed form's Hessian involves powers $\bm{A}^k$ up to $k = H$, and explain why that is numerically dangerous for unstable systems with long horizons.
+
+# Problem 2: Stability via the terminal ingredients ★ {#problem-2-stability-via-the-terminal-ingredients .unnumbered}
+
+Let $\bm{P}$ solve the DARE and $\kappa(\bm{x}) = -\bm{K} \bm{x}$ the corresponding LQR law (Chapter 5).
+
+(a) Show that the descent condition of Theorem [6.4.1](notes.qmd#thm:ch6-stability) holds *with equality*: $F(\bm{A}_{cl} \bm{x}) - F(\bm{x}) = -\bm{x}^{\mathsf{T}}(\bm{Q} + \bm{K}^{\mathsf{T}}\bm{R} \bm{K}) \bm{x}$ for $F(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{P} \bm{x}$, $\bm{A}_{cl} = \bm{A} - \bm{B} \bm{K}$. (Hint: this is an algebraic identity equivalent to the DARE.)
+
+(b) Give a concrete valid terminal set: show that any sublevel set $\mathcal{X}_f = \{ \bm{x} : \bm{x}^{\mathsf{T}}\bm{P} \bm{x} \le \alpha \}$ with $\alpha$ small enough that $\mathcal{X}_f \subseteq \mathcal{X}$ and $-\bm{K} \bm{x} \in \mathcal{U}$ on $\mathcal{X}_f$ is invariant under $\kappa$, and describe how to compute the largest such $\alpha$ for box constraints ($\left\lVert \bm{K} \bm{x} \right\rVert_\infty \le u_{\max}$).
+
+(c) Walk through the shift-and-append argument for your $\mathcal{X}_f$ and state exactly where recursive feasibility is used.
+
+# Problem 3: Soft constraints and exact penalties {#problem-3-soft-constraints-and-exact-penalties .unnumbered}
+
+State constraints in the notebook were softened as $\left\lvert v_k \right\rvert \le v_{\max} + s_k$, $s_k \ge 0$, with penalty $\rho \sum_k s_k$.
+
+(a) Explain, citing the exact-penalty theory of *Optimization Methods* Ch. 6, why a *linear* penalty with $\rho$ larger than the relevant dual variable reproduces the hard solution exactly when the hard problem is feasible --- and why a *quadratic* penalty $\rho \sum s_k^2$ does not have this property.
+
+(b) What goes wrong if $\rho$ is chosen too small? Describe the closed-loop symptom (not just the optimization statement).
+
+(c) In the notebook's shoved-state scenario, the slack is positive for two steps and then machine-zero. Explain why the *number* of slack-active steps is what it is, from the dynamics and the input limit.
+
+# Problem 4: Reference tracking {#problem-4-reference-tracking .unnumbered}
+
+Modify the notebook's MPC to *track* a piecewise- constant position reference $r(t)$ (0 for $t < 2$ s, then $2$ for $t \ge 2$ s) instead of regulating to the origin: cost $\sum_k ( (x_{1,k} - r)^2 + 0.1\, u_k^2 )$ plus a suitable terminal term, same limits.
+
+(a) A subtlety: tracking a nonzero setpoint needs a *steady-state target* $(\bm{x}_{ss}, \bm{u}_{ss})$ with $\bm{x}_{ss} = \bm{A} \bm{x}_{ss} + \bm{B} \bm{u}_{ss}$. Compute it for the double integrator and a position setpoint $r$: what are $\bm{x}_{ss}$ and $\bm{u}_{ss}$?
+
+(b) Implement the tracking MPC (penalize deviations from the target; terminal cost around the target). Report the step response: rise time, overshoot, and whether the speed limit binds during the transient.
+
+(c) Compare against tracking LQR (gain on the deviation, clipped). Which constraint does the clipped version violate during the step, and by how much?
+
+# Problem 5: Coding: input-rate constraints and where MPC earns its keep {#problem-5-coding-input-rate-constraints-and-where-mpc-earns-its-keep .unnumbered}
+
+Real actuators limit not only magnitude but *slew rate*: $\left\lvert u_k - u_{k-1} \right\rvert \le \Delta_{\max}$. Extend the notebook's MPC with $\Delta_{\max} = 0.08$ (and keep $\left\lvert u \right\rvert \le 0.5$, $\left\lvert v \right\rvert \le 1$).
+
+(a) The rate constraint couples consecutive inputs and needs the *previous applied input* as data. Explain the required state augmentation (or parameter) and implement it. (Careful: the constraint on $u_0$ uses the input actually applied at the last closed-loop step.)
+
+(b) Simulate from $\bm{x}_0 = (3, 0)$. Compare the closed loop with and without the rate limit: closed-loop cost, peak input, and the shape of $u(t)$.
+
+(c) Now repeat the comparison for the clipped-LQR baseline where the rate limit is enforced by *post-hoc clipping* of the commanded input change. Report the qualitative failure (plot the velocity), and explain in two or three sentences why rate limits are especially poisonous for reactive (non-anticipating) controllers.

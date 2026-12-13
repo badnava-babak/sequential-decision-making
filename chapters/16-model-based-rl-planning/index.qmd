@@ -1,0 +1,75 @@
+---
+title: 'Chapter 16: Model-Based RL & Planning'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](16_model_based.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The chapter where the course's loops close. Model-free RL spends each sample once;
+model-based RL **learns the dynamics** and lets imagination subsidize the bill. Three
+incarnations: **Dyna** — interleave real steps with planning steps over a learned tabular
+model (sample efficiency measured: 10× fewer real episodes on a maze); **decision-time
+planning** with **MCTS/UCT** — Chapter 12's UCB applied at every node of a search tree,
+reaching provably-perfect play on tic-tac-toe (verified against exact minimax); and
+**learned-model MPC** — identify the dynamics (Ch. 11's least squares), plug them into
+Chapter 6's receding-horizon controller, and match the true-model closed loop to within a
+few percent. Plus the modern scaffolding: world models, the AlphaZero pattern (MCTS +
+learned value/policy priors), posterior-sampling RL as Thompson lifted to MDPs, and the
+honest failure mode — **model exploitation** — with its remedies.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Place any model-based method on the two axes: *what is learned* (tabular counts →
+   linear → neural world models) and *when planning happens* (background vs. decision-time).
+
+2. Implement **Dyna-Q** and quantify the sample-efficiency/computation trade as planning
+   steps vary.
+
+3. Implement **MCTS/UCT** (select via UCB, expand, rollout, backpropagate) and verify
+   optimality against minimax ground truth.
+
+4. Build a **learned-model MPC**: identify, plan, act, and measure the cost of model error
+   in closed loop.
+
+5. Explain the AlphaZero pattern and model exploitation (planner finds the model's bugs),
+   with remedies (short horizons, ensembles, replanning).
+
+## Prerequisites
+
+- Ch. 3 (DP), Ch. 6 (MPC), Ch. 11 (identification), Ch. 12 (UCB), Ch. 13 (Q-learning).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](16_model_based.ipynb){download="16_model_based.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/16-model-based-rl-planning/16_model_based.ipynb) |
+
+## Reading
+
+- Sutton & Barto, *Reinforcement Learning: An Introduction*, Ch. 8.
+- Silver et al., "Mastering the game of Go without human knowledge" (AlphaGo Zero, 2017).
+- Browne et al., "A Survey of Monte Carlo Tree Search Methods" (2012).
+- Ha & Schmidhuber, "World Models" (2018).

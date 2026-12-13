@@ -1,0 +1,72 @@
+---
+title: 'Chapter 6: Model Predictive Control'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](06_mpc.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The workhorse of modern industrial control, and the course's bridge between optimization and
+feedback. LQR cannot see **constraints**; MPC handles them by solving, at every step, a
+finite-horizon **convex optimal control problem** (a QP, straight from the prerequisite
+course), applying the first move, and re-solving — **receding-horizon control**. We formulate
+the MPC QP, implement it in CVXPY, study feasibility and the role of the **terminal cost/set**
+in guaranteeing closed-loop **stability** ★ (with the DARE solution of Chapter 5 as the
+canonical terminal cost), quantify the effect of horizon length, and introduce **robust/tube
+MPC** and explicit MPC. MPC is Chapter 3's $k$-step lookahead made safe, and the pattern that
+model-based RL (Chapter 16) will later learn its models for.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Formulate constrained linear MPC as a **QP** and implement the receding-horizon loop in
+   CVXPY.
+
+2. Explain why the first-move-then-re-solve scheme converts open-loop plans into a **feedback
+   policy**, and where the feedback actually comes from.
+
+3. State the standard **stability theorem** ★ (terminal cost as a control-Lyapunov function /
+   terminal set invariance) and choose terminal ingredients from the DARE.
+
+4. Diagnose and repair **infeasibility** (soft constraints, slack penalties) and reason about
+   recursive feasibility ★.
+
+5. Quantify the trade-off between horizon length, computation, and closed-loop performance.
+6. Describe robust/tube MPC and explicit MPC at the level of design decisions.
+
+## Prerequisites
+
+- Ch. 5 (LQR, DARE), Ch. 3 (lookahead), *Optimization Methods* Ch. 5–6 (QP, duality).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](06_mpc.ipynb){download="06_mpc.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/06-model-predictive-control/06_mpc.ipynb) |
+
+## Reading
+
+- Rawlings, Mayne & Diehl, *Model Predictive Control*, Ch. 1–2.
+- Borrelli, Bemporad & Morari, *Predictive Control for Linear and Hybrid Systems*, Ch. 12.
+- Boyd (EE364b notes), *Model Predictive Control*.

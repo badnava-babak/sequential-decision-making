@@ -1,0 +1,73 @@
+---
+title: 'Chapter 11: Robust & Adaptive Control ★'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](11_robust_adaptive.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The last control chapter, and the bridge into Semester II. Every guarantee so far assumed the
+model; here we make uncertainty a first-class design object. Three postures: **robust
+control** — design for a *set* of plants (uncertainty models, small-gain theorem, an H∞
+overview, and why LQG's margins can be arbitrarily bad); **adaptive control** — estimate
+while controlling (MRAC with its Lyapunov proof ★, the certainty-equivalence adaptive loop,
+and the persistent-excitation caveat); and **system identification** — learn the model from
+data first (least squares/RLS on regressors, bias from feedback, experiment design). The
+notebook identifies an unknown system by RLS, shows a fixed nominal controller failing under
+a 3× gain error while MRAC quietly adapts through it, and prices robustness against
+performance. These are exactly the questions RL (Ch. 12–16) and online control (Ch. 17–18)
+answer with different tools — the handoff is explicit.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Formalize model uncertainty (parametric sets, norm-bounded blocks) and state the
+   **small-gain theorem** ★; sketch what H∞ synthesis optimizes.
+
+2. Explain the Doyle observation — optimal (LQG) is not robust — and check margins.
+3. Derive **MRAC** update laws and prove tracking-error convergence via a Lyapunov argument
+   ★; state what persistent excitation adds (parameter convergence) and why it's not free.
+
+4. Implement **RLS identification**, recognize closed-loop bias, and design informative
+   experiments.
+
+5. Choose a posture — robust, adaptive, or identify-then-design — from the uncertainty's
+   size, structure, and time-variation.
+
+## Prerequisites
+
+- Ch. 8 (Lyapunov, margins), Ch. 9 (innovations as model-error detectors), Ch. 10 (ISS).
+- *Optimization Methods* Ch. 5 (least squares), Ch. 15 (robust optimization mindset).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](11_robust_adaptive.ipynb){download="11_robust_adaptive.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/11-robust-adaptive-control/11_robust_adaptive.ipynb) |
+
+## Reading
+
+- Åström & Wittenmark, *Adaptive Control*, Ch. 1, 5.
+- Zhou & Doyle, *Essentials of Robust Control*, Ch. 1–3, 9.
+- Ljung, *System Identification: Theory for the User*, Ch. 1–2, 7.

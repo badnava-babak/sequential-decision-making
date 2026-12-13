@@ -1,0 +1,66 @@
+---
+title: 'Chapter 19: Frontiers & Applications'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+The course closes twice over. First, frontiers: four directions where the assumptions we have leaned on give way --- learning from *logged* data with no interaction (offline RL), constraints that must hold *during* learning (safe RL and constrained MDPs), objectives that must be *inferred* rather than given (imitation and inverse RL), and a stock-taking of what learning-for-control can and cannot yet promise. Second, applications: three capstones that assemble the toolkit end-to-end --- a torque-starved swing-up that structure solves where optimization struggled, the course's running inventory example bookended by Q-learning rediscovering the DP optimum from samples, and optimal trade execution as a dynamic program that matches its famous closed form to machine precision. Each capstone names the chapters it uses; the final project asks you to do the same for a problem of your own.
+:::
+
+# [19.1]{.header-section-number} Offline RL: the exploration problem, inverted {#sec:ch19-offline}
+
+Everything in Pillar C assumed interaction. Often you get only a *log*: transitions collected by some behavior policy (a deployed controller, a human), and no more. The difficulty is not estimation but *counterfactuals*: improving on the behavior policy requires evaluating actions the log barely contains, and there the Bellman backup's $\min_a$ (or $\max_a$) reaches precisely for the least-supported, most optimistically-mis-estimated entries --- Chapter 14's maximization bias with no online correction ever arriving, Chapter 16's model exploitation with no replanning to the rescue. Distribution shift compounds it: the learned policy visits states the log never saw.
+
+The field's answer is *pessimism* --- the mirror image of exploration's optimism. Where online learning inflates uncertain values to *induce* visits (Chapter 12), offline learning deflates them to *avoid* reliance: conservative value penalties (CQL-style), policy constraints toward the behavior distribution, or pessimistic model ensembles (Chapter 16's remedy, sharpened). The symmetry is exact and worth internalizing: optimism when you can check, pessimism when you cannot.
+
+# [19.2]{.header-section-number} Safe RL and constrained MDPs {#sec:ch19-safe}
+
+Real systems carry constraints --- torque limits, safety envelopes, budgets. Two distinct problems hide under "safe RL":
+
+#### Constrained MDPs ★.
+
+Optimize expected return subject to bounds on other expected cumulative quantities: $\min_\pi J_c(\pi)$ s.t. $J_{d_i}(\pi) \le \beta_i$. Since both objective and constraints are *linear in the occupancy measure* (Chapter 3's LP form), the Lagrangian machinery of *Optimization Methods* Ch. 6 applies with full force: strong duality holds, and primal--dual algorithms alternate a policy step on the Lagrangian-modified reward with a multiplier step on constraint violation --- RL in the inner loop, dual ascent outside. Two honest caveats: optimal CMDP policies may need to *randomize* (vertices of the constrained polytope), and expectation constraints say nothing about any single trajectory.
+
+#### Safety during learning.
+
+Constraints that must hold *while exploring* are a different, harder problem --- exactly the tension Chapter 18 resolved for linear systems (certified stability maintained throughout learning). Beyond linear: control barrier functions and safety filters (Chapter 10's CLF-QP machinery, pointed at safety), shielded exploration, and robust-MPC envelopes (Chapter 6). The design pattern is consistent: a *certified inner layer* guards a *learning outer layer*.
+
+# [19.3]{.header-section-number} Imitation and inverse RL {#sec:ch19-imitation}
+
+When the objective itself is unavailable --- but an expert's behavior is --- three ladders:
+
+- **Behavior cloning**: supervised learning on $(s, a^{\text{expert}})$ pairs. Clean, and haunted by *compounding error*: one wrong action drifts the state off the expert's distribution, where the clone has never seen data --- errors grow quadratically in horizon ★ (the same off-distribution echo as Chapters 14/18, in imitation clothing).
+
+- **DAgger**: let the learner drive, query the expert on the *learner's* states, retrain --- interactive relabeling collapses the quadratic to linear. The fix is data-distribution repair, not a better model class.
+
+- **Inverse RL**: infer the *reward* that rationalizes expert behavior (max-entropy IRL and successors), then plan against it --- transferable across dynamics, at the price of an ill-posed inference (many rewards explain any behavior; regularization chooses).
+
+RLHF --- the alignment recipe for language models --- is this section deployed at scale: a learned reward model (IRL flavor) optimized by policy gradient with a KL leash (Chapter 15's trust region), plus offline-RL-style caution about over-optimizing the learned reward (reward hacking $=$ model exploitation, Chapter 16).
+
+# [19.4]{.header-section-number} Three capstones {#sec:ch19-capstones}
+
+Each capstone in the notebook is chosen so that no single chapter solves it.
+
+#### Robotics: swing-up under a hard torque limit.
+
+The task that defeated Chapter 7's trajectory optimizer (spin-through local minima at $u_{\max} = 2$ against gravity torque $9.8$) yields to *structure*: an energy-shaping law $u = k_e\, \dot\theta\, (E_{\text{up}} - E)$ pumps monotonically toward the homoclinic level (Chapter 10), and an LQR catch (Chapter 5, linearized per Chapter 8's machinery) takes over near the top. Verified: caught in $6.2\,$s with the torque pinned at its cap and terminal state upright to $10^{-4}$. Moral, stated once more: optimization buys generality, structure buys robustness and simplicity --- production robotics stacks them.
+
+#### Operations: the inventory example, bookended.
+
+The course's running example closes its arc: the same MDP formalized in Chapter 1, solved exactly in Chapter 3 ($S^\star = 6$, $V^\star(0) = 215.3$), is now handed to tabular Q-learning (Chapter 13) with only sample access --- which rediscovers the base-stock structure and matches the DP optimum within Monte-Carlo tolerance, at a measurable price in samples (Chapter 12's bill, itemized one last time). One problem, four lenses, one answer.
+
+#### Finance: optimal execution (Almgren--Chriss).
+
+Sell $X_0$ shares over $N$ periods; trading fast pays temporary market impact ($\eta v^2$ per period), trading slow holds inventory risk ($\lambda \sigma^2 x^2$). This is an LQ dynamic program in the remaining position: backward induction with a scalar quadratic value function (Chapter 5's Riccati pattern) yields the optimal schedule, which matches the celebrated closed-form $x_j = X_0 \sinh(\kappa(T - t_j))/\sinh(\kappa T)$ to machine precision ($10^{-16}$), and sweeping $\lambda$ traces the risk--cost efficient frontier --- front-loaded liquidation for the risk-averse, near-uniform (TWAP) for the risk-neutral. The same skeleton powers execution desks; the extensions (permanent impact, stochastic liquidity, order-book microstructure) are state augmentations of the kind Chapter 1 taught.
+
+# [19.5]{.header-section-number} The final project, and a closing word {#sec:ch19-project}
+
+The project brief (in `projects/`) asks for the capstone pattern on a problem of your choosing: a real sequential decision problem, formalized (Chapter 1's ingredients, explicitly); a sensible *baseline* from Pillar A or B; a learning or online method from Pillar C or D where the model genuinely is not known; and an evaluation that reports what the honest notebooks of this course reported --- cross-checks against ground truth where it exists, multi-seed spreads where it does not, and failure modes alongside successes.
+
+The course's one idea, restated at the door: *there is a single problem here* --- acting well over time under uncertainty --- *and the Bellman equation is its center of mass*. Optimal control solves it with a model, control theory guards it with certificates, reinforcement learning estimates it from experience, and online learning bounds it against malice. Knowing all four vocabularies means never mistaking a change of notation for a change of problem.

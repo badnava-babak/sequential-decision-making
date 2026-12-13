@@ -1,0 +1,129 @@
+---
+title: 'Chapter 4: Deterministic Optimal Control'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+Dynamic programming, taken to continuous time. The Bellman recursion of Chapter 3 becomes a partial differential equation --- Hamilton--Jacobi--Bellman --- and its characteristics are governed by Pontryagin's maximum principle, which converts an optimal control problem into a two-point boundary value problem. We begin where the subject historically began, with the calculus of variations, then derive HJB from the principle of optimality and state PMP, identifying the costate as the gradient of the value function. A linear-quadratic example is solved by all three routes --- variational/PMP, HJB, and discretized DP --- and the three answers coincide. The message: *one problem, three formalisms*, each with its own computational personality.
+:::
+
+# [4.1]{.header-section-number} The problem {#sec:ch4-problem}
+
+::: {#def:ch4-ocp .thm-block .thm-definition}
+**Definition 4.1.1** (Deterministic optimal control problem). Given dynamics $\dot{\bm{x}}(t) = f(\bm{x}(t), \bm{u}(t))$ on $[0, T]$ with $\bm{x}(0) = \bm{x}_0$, find a control $\bm{u} : [0, T] \to \mathcal{U} \subseteq {\mathbb{R}}^m$ minimizing []{#eq:ch4-cost}$$J(\bm{u}) \;=\; \int_0^T \ell(\bm{x}(t), \bm{u}(t))\, dt \;+\; \phi(\bm{x}(T)),
+ \tag{4.1}$$ with running cost $\ell$, terminal cost $\phi$, and possibly a terminal constraint $\bm{x}(T) = \bm{x}_T$.
+:::
+
+This is Definition [1.2.1](../01-introduction/notes.qmd#def:ch1-sdp) with continuous time, deterministic dynamics, and (for now) no feedback needed: with no disturbances, Proposition [1.4.1](../01-introduction/notes.qmd#prop:ch1-feedback) says an open-loop trajectory is as good as a policy. The chapter's three solution routes differ in *what object they compute*: a trajectory (calculus of variations, PMP) or a value function / feedback law (HJB, DP).
+
+# [4.2]{.header-section-number} The calculus of variations {#sec:ch4-cov}
+
+Optimize first over curves, without dynamics: find $x : [0, T] \to {\mathbb{R}}$ with fixed endpoints minimizing $J(x) = \int_0^T L(t, x, \dot x)\, dt$. This is the special case of Definition [4.1.1](#def:ch4-ocp) with $u = \dot x$ and $f(x, u) = u$, and it is where the field's oldest tool lives.
+
+::: {#thm:ch4-el .thm-block .thm-theorem}
+**Theorem 4.2.1** (Euler--Lagrange equation). If $x^\star$ is a local minimizer of $J$ among smooth curves with fixed endpoints, then []{#eq:ch4-el}$$\frac{d}{dt} \frac{\partial L}{\partial \dot x}\bigl(t, x^\star, \dot x^\star\bigr)
+  \;=\;
+  \frac{\partial L}{\partial x}\bigl(t, x^\star, \dot x^\star\bigr)
+  \qquad \text{for all } t \in [0, T].
+ \tag{4.2}$$
+:::
+
+::: proof
+Perturb: for smooth $\eta$ with $\eta(0) = \eta(T) = 0$, the scalar function $g(\varepsilon) = J(x^\star + \varepsilon \eta)$ has a minimum at $\varepsilon = 0$, so $$0 = g'(0) = \int_0^T \Bigl( \frac{\partial L}{\partial x} \eta +
+  \frac{\partial L}{\partial \dot x} \dot\eta \Bigr) dt
+  = \int_0^T \Bigl( \frac{\partial L}{\partial x} -
+  \frac{d}{dt}\frac{\partial L}{\partial \dot x} \Bigr) \eta \, dt,$$ integrating by parts (boundary terms vanish). Since $\eta$ is arbitrary, the fundamental lemma of the calculus of variations forces the bracket to vanish identically.
+:::
+
+::: {#ex:ch4-minenergy .thm-block .thm-example}
+**Example 4.2.2** (Minimum-energy double integrator). Minimize $\int_0^1 \tfrac12 \ddot x^2\, dt$ with $x(0) = 0, \dot x(0) = 0, x(1) = 1,
+\dot x(1) = 0$ (rest-to-rest motion --- a robot joint move). With $L = \tfrac12 \ddot x^2$ a second-order variant of [(4.2)](#eq:ch4-el) gives $\frac{d^4 x}{dt^4} = 0$: the optimum is a cubic spline, $x^\star(t) = 3t^2 - 2t^3$. Minimum-jerk and minimum-snap trajectory generation in robotics (and Chapter 7's collocation methods) are direct descendants of this computation.
+:::
+
+# [4.3]{.header-section-number} From DP to the HJB equation {#sec:ch4-hjb}
+
+Return to the general problem and define the *value function* (cost-to-go) $$V(\bm{x}, t) \;=\; \min_{\bm{u}(\cdot)} \Bigl\{ \int_t^T \ell(\bm{x}(s), \bm{u}(s))\,
+  ds + \phi(\bm{x}(T)) \;\Bigm|\; \bm{x}(t) = \bm{x} \Bigr\}.$$ The principle of optimality over a short interval $[t, t + \delta]$ reads $V(\bm{x}, t) = \min_{\bm{u}} \{ \ell(\bm{x}, \bm{u})\, \delta + V(\bm{x} + f(\bm{x}, \bm{u})\, \delta,\ t + \delta) \} + o(\delta)$ --- Chapter 3's backward-induction recursion with an infinitesimal step. Taylor-expanding $V$ and letting $\delta \to 0$:
+
+::: {#thm:ch4-hjb .thm-block .thm-theorem}
+**Theorem 4.3.1** (Hamilton--Jacobi--Bellman equation). If $V$ is continuously differentiable, it satisfies []{#eq:ch4-hjb}$$-\frac{\partial V}{\partial t}(\bm{x}, t)
+  \;=\;
+  \min_{\bm{u} \in \mathcal{U}} \Bigl[ \ell(\bm{x}, \bm{u}) +
+  \nabla_{\bm{x}} V(\bm{x}, t)^{\mathsf{T}}f(\bm{x}, \bm{u}) \Bigr],
+  \qquad
+  V(\bm{x}, T) = \phi(\bm{x}),
+ \tag{4.3}$$ and any control achieving the minimum pointwise is optimal --- as a *feedback law* $\bm{u}^\star(\bm{x}, t)$.
+:::
+
+Conversely (a *verification theorem* ★): if some $C^1$ function solves [(4.3)](#eq:ch4-hjb), it *is* the value function and the minimizing $\bm{u}$ is optimal --- solving HJB certifies optimality, no second-order conditions needed. The catch is computational: [(4.3)](#eq:ch4-hjb) is a PDE over the state space, so solving it on a grid costs exponentially in $n$ --- the curse of dimensionality again, now in continuous clothes. (A technical honesty note ★: value functions are often not $C^1$; the right notion is the *viscosity solution*, for which the theory goes through.)
+
+# [4.4]{.header-section-number} Pontryagin's maximum principle ★ {#sec:ch4-pmp}
+
+HJB computes $V$ everywhere, but along a single optimal trajectory only the gradient $\bm{\lambda}(t) := \nabla_{\bm{x}} V(\bm{x}^\star(t), t)$ is needed. Differentiating HJB along the trajectory yields an ODE for this gradient --- and with it, necessary conditions that never mention the value function. Define the *Hamiltonian* $$H(\bm{x}, \bm{u}, \bm{\lambda}) \;=\; \ell(\bm{x}, \bm{u}) + \bm{\lambda}^{\mathsf{T}}f(\bm{x}, \bm{u}).$$
+
+::: {#thm:ch4-pmp .thm-block .thm-theorem}
+**Theorem 4.4.1** (Pontryagin's maximum principle ★). Let $(\bm{x}^\star, \bm{u}^\star)$ be optimal for Definition [4.1.1](#def:ch4-ocp) with free terminal state. Then there exists a *costate* $\bm{\lambda }: [0, T] \to {\mathbb{R}}^n$ such that []{#eq:ch4-pmp-state}[]{#eq:ch4-pmp-costate}[]{#eq:ch4-pmp-min}$$\begin{align}
+  \dot{\bm{x}}^\star &= \phantom{-}\nabla_{\bm{\lambda}} H
+    = f(\bm{x}^\star, \bm{u}^\star),
+    & \bm{x}^\star(0) &= \bm{x}_0,   \tag{4.4}\\
+  \dot{\bm{\lambda}} &= -\nabla_{\bm{x}} H(\bm{x}^\star, \bm{u}^\star, \bm{\lambda}),
+    & \bm{\lambda}(T) &= \nabla\phi(\bm{x}^\star(T)),   \tag{4.5}\\
+  \bm{u}^\star(t) &\in \mathop{\mathrm{arg\,min}}_{\bm{u} \in \mathcal{U}} H(\bm{x}^\star(t), \bm{u},
+    \bm{\lambda}(t)) & & \text{for all } t. 
+ \tag{4.6}\end{align}$$ (With a fixed terminal state $\bm{x}(T) = \bm{x}_T$, the costate's terminal condition is released --- $\bm{\lambda}(T)$ is free --- and the terminal constraint takes its place.)
+:::
+
+Three remarks that organize the statement:
+
+- **The costate is a shadow price.** $\bm{\lambda}(t) = \nabla_{\bm{x}}
+      V(\bm{x}^\star(t), t)$: the marginal cost of displacing the state --- the same interpretation as Lagrange multipliers in *Optimization Methods*, Ch. 6. Indeed PMP *is* KKT for the infinite-dimensional program with dynamics as equality constraints, and [(4.5)](#eq:ch4-pmp-costate) is the stationarity condition.
+
+- **Structure of the solution.** State runs forward from $\bm{x}_0$; costate runs backward from a terminal condition; the control is eliminated pointwise by [(4.6)](#eq:ch4-pmp-min). The result is a *two-point boundary value problem* (BVP) in $(\bm{x}, \bm{\lambda})$ --- computable by shooting or collocation (`scipy.integrate.solve_bvp`).
+
+- **Open loop vs. feedback.** PMP yields one optimal *trajectory*; HJB yields the optimal *feedback law*. Cheap trajectories vs. expensive global solutions: this trade-off drives Chapter 6 (re-solve trajectories online) and Chapter 7 (trajectory optimization at scale).
+
+::: {#ex:ch4-bangbang .thm-block .thm-example}
+**Example 4.4.2** (Bang-bang control). When the Hamiltonian is *affine* in a bounded control --- e.g. minimum-*time* problems with $\left\lvert u \right\rvert \le 1$ --- the pointwise minimization [(4.6)](#eq:ch4-pmp-min) pushes $u^\star$ to a boundary: $u^\star(t) = -\operatorname{sign}(\text{switching function})$. Optimal controls jump between extremes ("bang-bang"); for the double integrator, full thrust then full brake, with one switch. No smooth-calculus argument produces this --- it is PMP's pointwise $\min$ over a *constrained* set doing the work.
+:::
+
+# [4.5]{.header-section-number} One problem, three routes {#sec:ch4-threeroutes}
+
+Consider the scalar LQ problem (the notebook's subject) []{#eq:ch4-lq}$$\mathop{\mathrm{minimize}}_{u(\cdot)}\ \int_0^T \tfrac12\bigl(q\, x^2 + u^2\bigr)\, dt
+  + \tfrac{p_T}{2}\, x(T)^2,
+  \qquad \dot x = u, \quad x(0) = x_0 .
+ \tag{4.7}$$
+
+#### Route 1: PMP.
+
+$H = \tfrac12(q x^2 + u^2) + \lambda u$; minimizing, $u^\star = -\lambda$; costate $\dot\lambda = -q x$, $\lambda(T) = p_T\, x(T)$. The BVP $$\dot x = -\lambda, \qquad \dot\lambda = -q x, \qquad x(0) = x_0, \quad
+  \lambda(T) = p_T\, x(T)$$ is linear and solvable in closed form (hyperbolic functions); `solve_bvp` handles the general case.
+
+#### Route 2: HJB.
+
+Guess $V(x, t) = \tfrac12 p(t) x^2$. Substituting into [(4.3)](#eq:ch4-hjb): the minimizing control is $u^\star = -p(t) x$ (linear feedback!) and $p$ solves the scalar *Riccati differential equation* []{#eq:ch4-riccati}$$-\dot p = q - p^2, \qquad p(T) = p_T .
+ \tag{4.8}$$ One backward ODE instead of a PDE: quadratic structure collapses the curse of dimensionality. Chapter 5 does exactly this in ${\mathbb{R}}^n$ and discrete time.
+
+#### Route 3: DP.
+
+Discretize time (step $\delta$) and state (a grid), and run Chapter 3's backward induction with interpolation. Brute force, no structure used --- and it converges to the same answer as $\delta \to 0$.
+
+The notebook implements all three; they agree to solver precision, and Route 2's feedback form $u^\star = -p(t)x$ also reveals *why* the PMP trajectory is what it is: $\lambda(t) = p(t) x^\star(t)$, the shadow price along the path.
+
+# [4.6]{.header-section-number} Choosing a formalism {#sec:ch4-choice}
+
+::: center
+|  | **computes** | **scales like** | **use when** |
+|:---|:---|:---|:---|
+| Euler--Lagrange | a curve | an ODE | unconstrained variational structure |
+| PMP | a trajectory + prices | a BVP in $2n$ vars | trajectories, constrained $u$, bang-bang |
+| HJB | value + feedback law | a PDE in $n$ dims | feedback needed, $n$ small or LQ |
+| discretized DP | value on a grid | grid$^n$ | low-dim, nonsmooth, \"just solve it\" |
+:::
+
+Stochastic dynamics push toward HJB/DP (open-loop plans lose their optimality --- Proposition [1.4.1](../01-introduction/notes.qmd#prop:ch1-feedback)); high dimensions push toward PMP-style trajectory methods. Chapter 5 finds the one setting where HJB is solvable exactly at any dimension (linear-quadratic), and Chapters 6--7 build the practical compromise: solve trajectories, re-solve often, get feedback back.

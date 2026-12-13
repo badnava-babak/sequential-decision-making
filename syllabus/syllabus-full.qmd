@@ -1,0 +1,88 @@
+---
+title: Syllabus — Comprehensive (Two-Semester) Version
+---
+
+**Sequential Decision Making: Optimization, Control, and Reinforcement Learning**
+
+See [Course description](/syllabus/course-description.qmd) for the catalog description, prerequisites, and learning outcomes.
+This document gives the two-semester schedule, grading, and policies.
+
+- **Format:** two 14-week semesters, ~2 lecture units/week.
+- **Prerequisite:** *Optimization Methods and Their Applications* (convex modeling, duality/KKT,
+  gradient/first-order methods) — used throughout, not re-derived.
+
+- **Tooling:** Python + NumPy/SciPy + CVXPY + python-control + Gymnasium + PyTorch, managed with
+  `uv` (see `pyproject.toml`).
+
+- **Notation ★:** advanced/theory items are optional for undergraduates, expected for graduates.
+
+The two semesters split on the field's central dichotomy — **you know the model** (plan and
+control) vs. **you must learn it** (reinforcement and online learning).
+
+---
+
+## Semester I — Model-Based SDM: Dynamic Programming & Control
+
+| Week | Chapter | Topic | Key deliverable |
+|-----:|:-------:|-------|-----------------|
+| 1 | 1 | The sequential decision problem; ingredients; open/closed-loop; four lenses previewed | PS1 out |
+| 2 | 2 | Mathematical background ★: Markov chains, linear dynamical systems, stability primer | — |
+| 3 | 3 | MDPs & dynamic programming: Bellman equations, value & policy iteration | PS1 due, PS2 out |
+| 4 | 3 | Convergence via contraction mapping ★; LP form of DP; finite vs infinite horizon | — |
+| 5 | 4 | Deterministic optimal control: calculus of variations, Pontryagin's principle ★ | PS2 due, PS3 out |
+| 6 | 4 | Hamilton–Jacobi–Bellman equation; the DP ↔ HJB link | — |
+| 7 | 5 | LQR: Riccati recursion via DP; infinite-horizon LQR | PS3 due, PS4 out |
+| 8 | 5 | LQG: Kalman filter; separation principle | — |
+| 9 | 6 | Model predictive control: receding horizon, constraints, convex MPC in CVXPY | PS4 due, PS5 out |
+| 10 | 7 | Trajectory optimization: shooting, collocation, iLQR/DDP | — |
+| 11 | 8 | Feedback control & stability: controllability/observability, pole placement, Lyapunov ★ | PS5 due, PS6 out |
+| 12 | 9 | State estimation & filtering: observers, Kalman (rigorous), EKF/UKF, particle filters | — |
+| 13 | 10 | Nonlinear control ★: Lyapunov design, feedback linearization, sliding mode/backstepping | PS6 due |
+| 14 | 11 | Robust & adaptive control ★: H∞, adaptive control, system identification; proposal workshop | Proposal due |
+
+## Semester II — Learning-Based SDM: Reinforcement & Online Learning
+
+| Week | Chapter | Topic | Key deliverable |
+|-----:|:-------:|-------|-----------------|
+| 1 | 12 | RL foundations: from DP to learning; multi-armed bandits | PS7 out |
+| 2 | 12 | Exploration: regret ★, UCB, Thompson sampling | — |
+| 3 | 13 | Model-free prediction: Monte Carlo and temporal-difference learning | PS7 due, PS8 out |
+| 4 | 13 | Model-free control: SARSA, Q-learning; convergence ★; eligibility traces | — |
+| 5 | 14 | Function approximation; deep RL: DQN, replay & target networks | PS8 due, PS9 out |
+| 6 | 14 | The deadly triad; stabilizing value-based deep RL | — |
+| 7 | 15 | Policy gradient: REINFORCE; the policy-gradient theorem ★; baselines | PS9 due, PS10 out |
+| 8 | 15 | Actor–critic; advantage estimation; TRPO/PPO | — |
+| 9 | 16 | Model-based RL & planning: Dyna; Monte Carlo tree search / AlphaZero | PS10 due, PS11 out |
+| 10 | 16 | World models; learned-model MPC — reconnecting to Pillar A | — |
+| 11 | 17 | Online convex optimization & regret: experts/Hedge, OGD, adversarial bandits/EXP3 | PS11 due, PS12 out |
+| 12 | 18 | Online control & learning for control ★: nonstochastic control, online LQR, regret | — |
+| 13 | 19 | Frontiers & applications: offline RL, safe/constrained MDPs, imitation & inverse RL | PS12 due |
+| 14 | 19 | Application deep-dives (robotics, operations, finance); project presentations | Final project due |
+
+---
+
+## Grading
+
+| Component | Weight |
+|-----------|-------:|
+| Problem sets (12 total, theory + coding) | 55% |
+| Final project (proposal, report, presentation) | 35% |
+| Participation / modeling clinics | 10% |
+| **Total** | **100%** |
+
+### Final project
+A substantial applied sequential-decision project: formulate a real problem in robotics/control,
+operations, or finance; implement a solution (a planner/controller, an RL agent, or a hybrid) and
+analyze it (stability, optimality, sample efficiency, or regret); write it up and present.
+Milestones: proposal (end of Semester I), report + code, presentation (final week). Brief and
+rubric: [Final project full](/projects/final-project-full.qmd).
+
+## Policies
+
+- **Collaboration.** Discussion of concepts is encouraged; submitted work (write-ups and code)
+  must be your own. Cite collaborators and external sources.
+
+- **Coding.** Assignments are submitted as runnable Jupyter notebooks; code must execute
+  end-to-end against the pinned environment.
+
+- **Late work / accommodations.** Set per offering by the instructor.

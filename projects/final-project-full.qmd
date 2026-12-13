@@ -1,0 +1,75 @@
+---
+title: Final Project — Comprehensive Version
+---
+
+**Sequential Decision Making: Optimization, Control, and Reinforcement Learning**
+
+## Goal
+Carry one **real** sequential decision problem through the course's full arc: formalize it
+(Chapter 1's ingredients — state, action, dynamics, cost/reward, horizon, information
+structure — stated explicitly, with the Markov property scrutinized); build a strong
+**model-based baseline** from Pillar A or B; apply a **learning or online method** from
+Pillar C or D where the model is genuinely unknown or the environment genuinely
+nonstationary; and evaluate the way this course's notebooks evaluate — with ground-truth
+cross-checks where they exist, multi-seed protocols where they don't, and failure modes
+reported alongside successes.
+
+## Choosing a problem
+Pick a problem you care about; the Chapter 19 capstones are templates to build on. Strong
+projects go beyond a template by adding **real data or a real simulator**, **partial
+observability** (Ch. 9), **constraints** (Ch. 6/19), or a **learning-under-uncertainty**
+component with an honest reason the model cannot simply be identified offline (Ch. 11 vs.
+Ch. 12/18).
+
+- **Robotics / control** — swing-up/balance or trajectory tracking for a simulated robot
+  (Gymnasium/MuJoCo-class): MPC or iLQR baseline (Ch. 6–7), then model-based RL or PPO
+  (Ch. 15–16), with a stability/robustness analysis (Ch. 8, 10–11); or a safety-filtered
+  learner (Ch. 10's CLF-QP + Ch. 19).
+
+- **Operations** — inventory with lead times/censored demand, queueing admission control,
+  ride-hailing repositioning, or dynamic pricing: exact DP on a discretized model (Ch. 3)
+  as ground truth, tabular/deep RL (Ch. 13–14) against it, exploration accounting (Ch. 12).
+
+- **Finance** — optimal execution with stochastic liquidity (Ch. 19 capstone + Ch. 11/18
+  online estimation), dynamic portfolio choice with transaction costs (DP/approximate DP),
+  or market-making as a constrained MDP. *(The `portfolio-optimization` skill and its
+  references are useful for the modeling layer.)*
+
+- **Online/adversarial** — a nonstationary resource-allocation or routing stream attacked
+  with OCO/bandit tools (Ch. 12, 17), with regret against meaningful comparators.
+
+## Expectations
+
+- A correct, clearly-stated **formalization** with the information structure explicit, and
+  a defense of the state (why Markov; what was augmented).
+
+- A **baseline that must be beaten or shown unbeatable**: LQR/MPC/DP or a well-tuned
+  classical controller — not a strawman.
+
+- An appropriate **method** with the course's diagnostics attached: regret curves,
+  learning curves with seeds and bands, NEES/innovation checks for estimators, clipped
+  fraction/entropy for PPO, pull counts for bandits — whichever fit.
+
+- **Honest verification**: cross-check against exact solutions on a small instance
+  (the Ch. 3/5 pattern); report what failed and why, not only what worked.
+
+## Milestones
+
+1. **Proposal** (end of Semester I; Problem 5 of PS 19 is the template) — problem,
+   formalization sketch, baseline, method, evaluation plan, risk + fallback. (~2 pages)
+
+2. **Report + code** — written report (formalization, baseline, method, results,
+   diagnostics, limitations) and a runnable Jupyter notebook reproducing all results in
+   the `uv` environment (`uv run …`).
+
+3. **Presentation** (final week) — short talk + Q&A.
+
+## Grading rubric (35% of course grade)
+
+| Criterion | Weight |
+|-----------|-------:|
+| Formalization & Markov-property rigor | 20% |
+| Baseline strength & fairness | 15% |
+| Method correctness & justification (why learning/online?) | 25% |
+| Evaluation: diagnostics, seeds, ground-truth checks, honesty | 25% |
+| Reproducibility (code runs end-to-end) & report clarity | 15% |

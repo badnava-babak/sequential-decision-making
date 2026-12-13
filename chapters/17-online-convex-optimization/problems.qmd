@@ -1,0 +1,55 @@
+---
+title: 'Problem Set 17: Online Convex Optimization & Regret'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/17_oco.ipynb`.*
+
+# Problem 1: OGD, line by line ★ {#problem-1-ogd-line-by-line .unnumbered}
+
+Prove Theorem [17.3.2](notes.qmd#thm:ch17-ogd) in full: for convex $f_t$ with $\left\lVert \nabla f_t \right\rVert \le G$ on a set of diameter $D$, OGD with $\eta_t = \frac{D}{G\sqrt{t}}$ achieves ${\mathrm{Regret}}_T \le \frac32 D G \sqrt{T}$.
+
+(a) Establish the per-step inequality from nonexpansiveness of projection.
+
+(b) Sum, handle the time-varying step size (where does $\frac{D^2}{2}\sum (\frac{1}{\eta_{t}}
+        - \frac{1}{\eta_{t-1}})$ appear?), and bound $\sum_t \eta_t$.
+
+(c) Where exactly would the proof break if the adversary were allowed to choose $f_t$ *after* seeing $\bm{x}_{t+1}$ (rather than $\bm{x}_t$)?
+
+# Problem 2: Strong convexity buys $\log T$ ★ {#problem-2-strong-convexity-buys-log-t .unnumbered}
+
+Suppose each $f_t$ is $\alpha$-strongly convex with $\left\lVert \nabla f_t \right\rVert \le G$.
+
+(a) Modify the OGD proof for $\eta_t = \frac{1}{\alpha t}$: show the strong-convexity term $-\frac{\alpha}{2}\left\lVert \bm{x}_t - \bm{x}^\star \right\rVert^2$ makes the distance coefficients telescope to *zero*, leaving ${\mathrm{Regret}}_T \le \frac{G^2}{2\alpha}(1 + \ln T)$.
+
+(b) The notebook's stationary least-squares stream showed decay slope $\approx -0.93$, faster than the $-0.5$ guarantee. Reconcile quantitatively.
+
+(c) Give one practically important objective that is convex but *not* strongly convex, for which $\sqrt{T}$ is the honest rate.
+
+# Problem 3: Hedge and its relatives {#problem-3-hedge-and-its-relatives .unnumbered}
+
+(a) Complete the Hedge proof's key step: show $\ln {\mathbb{E}}_{i \sim p} e^{-\eta \ell_i} \le -\eta\, {\mathbb{E}}_{i \sim p} \ell_i +
+        \frac{\eta^2}{8}$ for $\ell_i \in [0,1]$ (Hoeffding's lemma).
+
+(b) *Lower bound* ★: with $K = 2$ experts and i.i.d. fair-coin losses $\{0,1\}$, show every algorithm's expected loss is $T/2$ while ${\mathbb{E}}\min_i L_i^\star = T/2 - \Theta(\sqrt{T})$ --- hence $\Omega(\sqrt{T})$ regret is unavoidable. What principle does the coin flip illustrate about where hardness lives?
+
+(c) Show that Follow the Leader (play the expert with smallest loss so far, no randomization/regularization) suffers $\Omega(T)$ regret on an explicit 2-expert sequence, and name the one-word cure.
+
+# Problem 4: EXP3's estimator {#problem-4-exp3s-estimator .unnumbered}
+
+(a) Verify unbiasedness of the importance-weighted estimator $\hat\ell_{t,i} = \frac{\ell_{t,i}}{p_{t,i}} \mathbf{1}[A_t = i]$, and compute its variance. Where have you seen this exact construction before in this course (two places)?
+
+(b) Explain the role of the uniform-mixing floor $\gamma/K$ in EXP3: which quantity does it cap, and what trade does $\gamma$ tune?
+
+(c) In the notebook's execution experiment, EXP3's regret on the anti-UCB sequence was tiny ($\approx 9$ on $T = 20{,}000$). Explain why this particular sequence is *easy* for EXP3 even though it destroys UCB.
+
+# Problem 5: Coding: online portfolio selection {#problem-5-coding-online-portfolio-selection .unnumbered}
+
+$K = 4$ assets; daily return factors $r_{t,i} > 0$ (simulate: geometric random walks with different drifts/volatilities, plus a regime flip mid-horizon where the best asset changes). A portfolio $\bm{p}_t$ on the simplex multiplies wealth by $\bm{p}_t^{\mathsf{T}}\bm{r}_t$; the online loss is $f_t(\bm{p}) = -\ln(\bm{p}^{\mathsf{T}}\bm{r}_t)$ (convex).
+
+(a) Implement (i) buy-and-hold on each single asset, (ii) Hedge/exponentiated-gradient on the simplex, and (iii) OGD with projection onto the simplex. Plot log-wealth trajectories over $T = 2000$ days, 20 seeds.
+
+(b) Report each strategy's final log-wealth vs. the best *single asset in hindsight* and vs. the best *constantly rebalanced portfolio* in hindsight (compute the latter by convex optimization --- CVXPY, *Optimization Methods*).
+
+(c) Where does the regime flip hurt most, and which guarantee (static vs. tracking regret) speaks to it? Connect to the notebook's negative-regret observation in one or two sentences.

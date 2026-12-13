@@ -1,0 +1,54 @@
+---
+title: 'Problem Set 16: Model-Based RL & Planning'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/16_model_based.ipynb`.*
+
+# Problem 1: The value of a model, priced {#problem-1-the-value-of-a-model-priced .unnumbered}
+
+(a) In the notebook's maze, Dyna with $n = 50$ solved in $\approx 2$ episodes vs. $\approx 22$ for $n = 0$. Estimate the *computational* exchange rate: how many Q-backups (real + imagined) did each configuration perform by its solve episode? Which is cheaper in backups, and which in *environment samples*?
+
+(b) Give two application scenarios with opposite conclusions: one where the $n = 50$ trade is obviously right, one where $n = 0$ is.
+
+(c) Dyna rehearses model errors $n$ times per real step. Construct a concrete small-maze scenario (a wall appears after the model has learned the maze) where vanilla Dyna is *slower* to adapt than model-free Q-learning, and name the standard fix.
+
+# Problem 2: UCT mechanics ★ {#problem-2-uct-mechanics .unnumbered}
+
+(a) In the notebook's backpropagation, a node's win credit is added when the winner is $3 - \text{node.p}$ (the player who *moved into* that node). Explain why crediting node.p instead silently builds a tree that recommends moves *for the opponent*, and how the bug would manifest in play.
+
+(b) The selection rule maximizes $W_i/N_i + c\sqrt{\ln N / N_i}$. Derive what happens in the two limits $c \to 0$ and $c \to \infty$, and connect each to a Chapter-12 failure mode.
+
+(c) MCTS's estimate at the root is a *sampled, asymmetric* form of which Chapter-3 computation? Make the correspondence precise (what replaces the exact expectation; what replaces the uniform sweep).
+
+# Problem 3: Compounding model error ★ {#problem-3-compounding-model-error .unnumbered}
+
+Let $\hat f$ be a learned deterministic model with one-step error $\left\lVert \hat f(\bm{x}, \bm{u}) - f(\bm{x}, \bm{u}) \right\rVert \le
+\epsilon$ and Lipschitz constant $L$ in $\bm{x}$ (both models, for simplicity).
+
+(a) Show that open-loop rollouts of the same input sequence diverge as $\left\lVert \hat{\bm{x}}_k - \bm{x}_k \right\rVert \le \epsilon \frac{L^k - 1}{L - 1}$ (for $L \ne 1$) --- exponential for $L > 1$, linear for $L = 1$.
+
+(b) Explain how receding-horizon replanning (Chapter 6/the notebook) changes the effective error accumulation, and why short horizons are "accidental protection" against model exploitation.
+
+(c) Connect to the notebook's numbers: the identified double integrator had $\epsilon \sim 10^{-3}$-scale error and $L \approx 1$; estimate the plan-horizon error at $H = 20$ and reconcile with the measured $+0.00\%$ closed-loop cost gap.
+
+# Problem 4: Posterior-sampling RL ★ {#problem-4-posterior-sampling-rl .unnumbered}
+
+Lift Thompson sampling (Chapter 12) to MDPs: maintain a posterior over MDP parameters; each episode, sample one MDP from the posterior, compute its optimal policy (Chapter 3), and run that policy for the episode.
+
+(a) For a tabular MDP with Dirichlet posteriors over each row $P(\cdot \mid s, a)$ and known costs, describe one full iteration concretely (what is sampled, what is solved, what is updated).
+
+(b) Explain how this scheme explores *without* bonuses or $\varepsilon$: what makes it try a poorly-known corridor, and what makes it stop?
+
+(c) Contrast with certainty-equivalence (plan in the posterior *mean* MDP): give a two-corridor example where CE never explores the better corridor but posterior sampling eventually does.
+
+# Problem 5: Coding: break the planner, then fix it {#problem-5-coding-break-the-planner-then-fix-it .unnumbered}
+
+Model exploitation, on purpose. Take the notebook's learned-model MPC, but corrupt the identified model: set $\hat{\bm{B}} \gets 1.5\, \hat{\bm{B}}$ (the planner believes the actuator is $50\%$ stronger than it is).
+
+(a) Run the corrupted-model MPC in closed loop. Report closed-loop cost and constraint violations vs. the honest model, and explain the qualitative behavior (does replanning save it? fully?).
+
+(b) Now plan against a $5$-member *ensemble*: perturb the identification data (bootstrap resampling) to get $\{(\hat{\bm{A}}_i, \hat{\bm{B}}_i)\}$, and let the planner optimize the *worst-case* (or mean) cost over the ensemble with shared inputs. (Tractable convexly: sum/max of quadratics over the same $\bm{u}$ sequence.) Report the same metrics with the corrupted member included.
+
+(c) Sweep the corruption factor $\in \{1.0, 1.25, 1.5, 2.0\}$ and plot closed-loop cost for single-model vs. ensemble planning. Summarize in three sentences what the ensemble buys and what it costs.

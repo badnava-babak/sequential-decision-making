@@ -1,0 +1,63 @@
+---
+title: Syllabus — Short (6–8 Week) Version
+---
+
+**Sequential Decision Making — Essentials Track**
+
+See [Course description](/syllabus/course-description.qmd) for the catalog description, prerequisites, and learning outcomes.
+This is a curated subset of the comprehensive course: it uses the **same notes, slides, and
+example notebooks**, selecting the chapters that deliver a working command of the dynamic-
+programming spine and one method from each pillar, with a lighter workload and a mini-project in
+place of the full project.
+
+- **Format:** 8 weeks, ~2 lecture units/week (compressible to 6 by merging the wrap-up weeks).
+- **Prerequisite:** *Optimization Methods and Their Applications* (or equivalent convex-
+  optimization background).
+
+- **Tooling:** Python + NumPy/SciPy + CVXPY + Gymnasium, managed with `uv` (see `pyproject.toml`).
+- **Chapters used:** 1, 3, 5, 6, 12, 13, 15, 19. Advanced ★ material from these chapters is
+  treated as optional. Chapter 17 (online convex optimization) is offered as an optional
+  fourth-lens taster.
+
+---
+
+## Schedule
+
+| Week | Chapter | Topic | Key deliverable |
+|-----:|:-------:|-------|-----------------|
+| 1 | 1 | The sequential decision problem; ingredients; the four lenses | PS1 out |
+| 2 | 3 | MDPs & dynamic programming: Bellman equations; value & policy iteration | PS1 due, PS2 out |
+| 3 | 5 | LQR & LQG: Riccati, the Kalman filter, separation principle | PS2 due, PS3 out |
+| 4 | 6 | Model predictive control: receding horizon, constraints, CVXPY | PS3 due |
+| 5 | 12 | RL foundations & exploration: bandits, UCB/Thompson, from DP to learning | PS4 out |
+| 6 | 13 | Model-free control: temporal difference, Q-learning | PS4 due, mini-project out |
+| 7 | 15 | Policy gradient & actor–critic (REINFORCE, PPO overview) | — |
+| 8 | 19 | Applications: robotics/control, operations, finance (mini-project work) | Mini-project due |
+
+*Six-week compression:* fold Week 8 into Week 7 and combine Weeks 5–6 into a single
+"reinforcement learning" week, keeping Chapters 1, 3, 5, 6, 12/13, 15/19.
+
+*Optional fourth lens:* insert Chapter 17 (online convex optimization & regret) after Week 5 for
+cohorts that want a taste of the no-regret viewpoint.
+
+---
+
+## Grading
+
+| Component | Weight |
+|-----------|-------:|
+| Problem sets (4, theory + coding) | 60% |
+| Mini-project (report + short presentation) | 35% |
+| Participation | 5% |
+| **Total** | **100%** |
+
+### Mini-project
+A focused applied problem — e.g., an LQR/MPC controller for a small dynamical system, a tabular
+or policy-gradient RL agent on a Gymnasium task, or a sequential allocation/execution problem in
+finance — implemented and analyzed, with a short report and presentation. Brief and rubric:
+[Mini project short](/projects/mini-project-short.qmd).
+
+## Policies
+
+Same collaboration, coding-submission, and late-work policies as the comprehensive version
+([Syllabus full](/syllabus/syllabus-full.qmd)).

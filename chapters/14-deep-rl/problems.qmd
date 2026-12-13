@@ -1,0 +1,66 @@
+---
+title: 'Problem Set 14: Function Approximation & Deep RL'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/14_dqn.ipynb`.*
+
+# Problem 1: Semi-gradient vs. residual gradient {#problem-1-semi-gradient-vs.-residual-gradient .unnumbered}
+
+(a) Write the full gradient of the squared TD error $\tfrac12 \bigl( c + \gamma V_{\bm{\theta}}(s') - V_{\bm{\theta}}(s)
+        \bigr)^2$ with respect to $\bm{\theta}$, and identify exactly which term the semi-gradient update drops.
+
+(b) Show that with *stochastic* transitions, minimizing the *expected squared TD error* does not give the true value function: exhibit the bias using ${\mathbb{E}}[\delta^2] = ({\mathbb{E}}\delta)^2 + \mathop{\mathrm{Var}}(\delta)$ --- what does the residual-gradient method end up penalizing that it should not?
+
+(c) Explain why the "double sampling" fix (two independent next-state samples) removes the bias and why it is usually unavailable.
+
+# Problem 2: Baird, dissected ★ {#problem-2-baird-dissected .unnumbered}
+
+Using the notebook's feature matrix $\bm{\Phi}$ and setup (uniform behavior over $7$ states, target policy jumping to the hub, $\gamma=
+0.99$, zero rewards):
+
+(a) Write the expected semi-gradient update as $\bm{\theta }\gets \bm{M}(\alpha)
+        \bm{\theta}$ and derive $\bm{M}(\alpha) = \bm{I} + \frac{\alpha}{7} \bm{\Phi}^{\mathsf{T}}
+        (\gamma{\bm{1}}\bm{\phi}_{\text{hub}}^{\mathsf{T}}- \bm{\Phi})^{\!\text{(suitably arranged)}}$ --- i.e. exhibit the linear map (any correct arrangement of the outer products earns credit).
+
+(b) The true value function is $V\equiv 0$, which the features represent exactly ($\bm{\theta }= {\bm{0}}$). Reconcile: how can an algorithm diverge away from a representable, exactly-correct solution that is also a fixed point of the update?
+
+(c) Verify (numerically or by citing the notebook) that the divergence persists for *every* $\alpha > 0$: show that $\bm{M}(\alpha)$ has an eigenvalue $> 1$ for all small $\alpha$ by examining the sign of the relevant eigenvalue of the $\alpha$-independent generator $\bm{G} = \frac17 \sum_s \bm{\phi}(s)(\gamma
+        \bm{\phi}_{\text{hub}} - \bm{\phi}(s))^{\mathsf{T}}$.
+
+(d) Change the sampling distribution to the *target policy's* distribution (all mass on the hub). Show the update now contracts along the visited coordinates, and state the general principle this illustrates.
+
+# Problem 3: Target networks as fixed-point damping {#problem-3-target-networks-as-fixed-point-damping .unnumbered}
+
+Model the target-network idea in the linear setting: with data distribution fixed, one full regression against a frozen target computes $\bm{\theta}_{k+1} = \bm{A} \bm{\theta}_k + \bm{b}$ where $\bm{A}$ is the map induced by regressing onto bootstrapped targets from $\bm{\theta}_k$.
+
+(a) Argue that with an *infinitely slow* target network (full convergence between refreshes) the iteration $\bm{\theta}_{k+1} = \bm{A} \bm{\theta}_k + \bm{b}$ is exactly fitted value iteration, and give the condition on $\bm{A}$ for convergence.
+
+(b) With *no* target network, the update follows the continuous-time flow $\dot{\bm{\theta}} = -(\bm{I} - \bm{A})\bm{\theta }+ \bm{b}$-like dynamics only when a certain symmetry holds; explain informally why chasing a moving target can spiral (complex eigenvalues) where the frozen-target iteration would not.
+
+(c) Refresh period is a knob: predict the failure modes at the two extremes (refresh every step; refresh never), and reconcile with the notebook's ablation (no target net collapsed; the standard 500-step refresh worked).
+
+# Problem 4: Reading return curves {#problem-4-reading-return-curves .unnumbered}
+
+Below are behaviors observed while training value-based agents. For each, give the most likely diagnosis and the first fix you would try. One or two sentences each.
+
+(a) Loss decreases smoothly; return never improves.
+
+(b) Return improves, then collapses to near-random and recovers, cyclically.
+
+(c) Predicted $Q$ values grow far beyond the maximum achievable return.
+
+(d) Excellent on seed 0; near-random on seeds 1--4.
+
+(e) Return plateaus at a mediocre level; $\varepsilon$ has decayed to its floor.
+
+# Problem 5: Coding: double DQN and the inflation curve {#problem-5-coding-double-dqn-and-the-inflation-curve .unnumbered}
+
+Extend the notebook's DQN.
+
+(a) Log, during training, the average predicted $\max_a Q(s, a)$ over a fixed probe set of states, alongside the actual discounted returns achieved from those states under the greedy policy (estimated by rollouts every 50 episodes). Plot both for vanilla DQN: do predictions exceed reality, and when?
+
+(b) Implement *double DQN* (select the argmax with the online net, evaluate with the target net) and repeat. Compare the inflation curves and final performance over $3$ seeds.
+
+(c) On CartPole the effect is modest; explain *why* (how many actions? how noisy are the value estimates?), and predict where double DQN matters most, connecting to Problem Set 13's maximization-bias computation.

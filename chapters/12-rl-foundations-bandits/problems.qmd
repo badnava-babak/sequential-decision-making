@@ -1,0 +1,51 @@
+---
+title: 'Problem Set 12: RL Foundations & Exploration'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/12_bandits.ipynb`.*
+
+# Problem 1: Regret bookkeeping {#problem-1-regret-bookkeeping .unnumbered}
+
+(a) Prove the regret decomposition ${\mathrm{Regret}}_T = \sum_i \Delta_i {\mathbb{E}}[N_i(T)]$ from the definition.
+
+(b) Show that pure greedy (after one pull of each arm) suffers linear regret with probability bounded away from zero on the two-armed Bernoulli bandit with means $(0.9,\ 0.6)$: exhibit a concrete finite event after which the best arm is never pulled again, and lower-bound its probability.
+
+(c) For fixed-$\varepsilon$ greedy, compute the exact asymptotic regret slope on the notebook's bandit (means $0.15$--$0.50$, $\varepsilon = 0.1$) and compare with the measured $0.017$.
+
+# Problem 2: UCB from first principles ★ {#problem-2-ucb-from-first-principles .unnumbered}
+
+(a) Derive the UCB1 index from Hoeffding's inequality: for confidence level $\delta_t = t^{-4}$, show the one-sided bound has width $\sqrt{2 \ln t / N_i}$.
+
+(b) Complete the counting argument of Theorem [12.3.3](notes.qmd#thm:ch12-ucbregret): show that if arm $i$ has been pulled at least $\ell_i = \lceil 8 \ln T / \Delta_i^2 \rceil$ times, then pulling it again requires $\hat\mu_i \ge \mu_i + \Delta_i/2$ or $\hat\mu^\star \le \mu^\star - \Delta_i/2$, and bound both probabilities.
+
+(c) Where exactly does the argument use the union bound over the (unknown) number of samples behind $\hat\mu_i(t)$, and what would break without it?
+
+# Problem 3: Thompson mechanics {#problem-3-thompson-mechanics .unnumbered}
+
+(a) Verify Beta--Bernoulli conjugacy: a $\text{Beta}(\alpha, \beta)$ prior and a Bernoulli observation $r$ yield a $\text{Beta}(\alpha + r, \beta + 1 - r)$ posterior.
+
+(b) Show that Thompson sampling pulls arm $i$ at round $t$ with probability exactly ${\mathbb{P}}(\tilde\mu_i = \max_j \tilde\mu_j \mid \text{history})$ --- the posterior probability that $i$ is optimal --- and explain in one paragraph why this makes exploration *targeted* and *self-limiting* in the notes' sense.
+
+(c) Priors are knowledge: on the notebook's bandit, qualitatively predict the effect of (i) a correct informative prior concentrated near the truth, and (ii) a badly wrong prior $\text{Beta}(50, 1)$ on the *worst* arm. Which failure is transient and which persistent, and why?
+
+# Problem 4: Bandits meet control: dither as a bandit {#problem-4-bandits-meet-control-dither-as-a-bandit .unnumbered}
+
+An operator must choose, once per period, one of $K = 3$ dither amplitudes $\varepsilon \in \{0, 0.1, 0.5\}$ for the self-tuning regulator of Problem Set 11; the resulting per-period cost (regulation + identification benefit) is random with unknown means.
+
+(a) Model this as a bandit and object to it: which bandit assumption is *violated* by the real system, and what qualitative error will a UCB treatment make?
+
+(b) The violation is nonstationarity (the value of exploration decays as the model is learned). Propose two standard bandit fixes and one control-theoretic resolution.
+
+(c) What does this exercise say about the boundary between Chapter 11 and this chapter? Two or three sentences.
+
+# Problem 5: Coding: three stress tests {#problem-5-coding-three-stress-tests .unnumbered}
+
+Extend the example notebook.
+
+(a) *Gap sensitivity.* Run UCB1 and Thompson on two-armed bandits with $\Delta \in \{0.4, 0.2, 0.1, 0.05\}$ ($T = 50{,}000$, $\ge 100$ seeds). Plot final regret vs. $1/\Delta$ and check the linear-in-$1/\Delta$ prediction of Theorem [12.3.3](notes.qmd#thm:ch12-ucbregret) (and its limit: at which $\Delta$ does $8\ln T/\Delta^2$ exceed $T$?).
+
+(b) *Decaying $\varepsilon$.* Implement $\varepsilon_t = \min(1, c K / t)$ ($c$ tuned by trial) and compare against fixed $\varepsilon$ and UCB on the notebook's bandit. Does it reach log-shaped regret (slope-ratio test)?
+
+(c) *Adversarial warm-up.* Fix any deterministic bandit algorithm (e.g. UCB with a fixed tie-break). Construct, by simulation or argument, a *reward sequence* (now chosen by an adversary who sees the algorithm) forcing linear regret. Why does this not contradict Theorem [12.3.3](notes.qmd#thm:ch12-ucbregret), and which chapter picks up this thread?

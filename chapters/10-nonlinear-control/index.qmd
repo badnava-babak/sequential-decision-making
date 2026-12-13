@@ -1,0 +1,75 @@
+---
+title: 'Chapter 10: Nonlinear Control ★'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](10_nonlinear_control.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+Control design when linearization is not enough. Four constructive ideas, each a different
+answer to "where does the Lyapunov function come from?": **control-Lyapunov functions** (pick
+$V$, choose $u$ to make it decrease); **feedback linearization** (cancel the nonlinearity
+exactly, then use linear tools — with honest caveats about model dependence and internal
+dynamics); **sliding-mode control** (force the state onto a stable manifold in finite time;
+robustness to matched uncertainty in exchange for chattering, tamed by boundary layers); and
+**backstepping** (build $V$ recursively through a chain of integrators). Plus the modern
+vocabulary of **input-to-state stability**, which quantifies "stable under disturbances."
+The pendulum carries all the demos: feedback linearization tracks a large swing ~50× more
+accurately than gain-scheduled LQR, and sliding mode holds the setpoint through a 20% mass
+error and a persistent disturbance that leave LQR limit-cycling.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Define a **control-Lyapunov function** and derive pointwise-min-norm/Sontag controllers
+   from it.
+
+2. Apply **feedback linearization**: compute relative degree, cancel nonlinearity, place
+   linear error dynamics; identify when it fails (unmatched nonlinearity, model error,
+   internal/zero dynamics).
+
+3. Design a **sliding-mode controller**: surface, reaching condition, disturbance margin;
+   explain chattering and implement the boundary-layer fix with its accuracy trade-off.
+
+4. Execute one step of **backstepping** on a strict-feedback system and explain the
+   recursive Lyapunov construction.
+
+5. State **ISS** and use it to compose stability statements under disturbances.
+
+## Prerequisites
+
+- Ch. 8 (Lyapunov direct method), Ch. 5 (LQR baseline), Ch. 7 (pendulum dynamics).
+- Khalil-level comfort with ODEs.
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](10_nonlinear_control.ipynb){download="10_nonlinear_control.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/10-nonlinear-control/10_nonlinear_control.ipynb) |
+
+## Reading
+
+- Khalil, *Nonlinear Systems*, Ch. 13–14.
+- Slotine & Li, *Applied Nonlinear Control*, Ch. 6–7.
+- Sontag, "Input to State Stability: Basic Concepts and Results."

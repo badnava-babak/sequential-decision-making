@@ -1,0 +1,72 @@
+---
+title: 'Chapter 3: MDPs & Dynamic Programming'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](03_value_policy_iteration.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The root chapter of the course. We formalize the **Markov decision process**, derive the
+**Bellman expectation and optimality equations** by one tower-property computation, and build
+the two workhorse algorithms — **value iteration** and **policy iteration** — with the
+contraction-mapping convergence theory ★ that guarantees they work. Finite-horizon problems are
+solved exactly by **backward induction**; infinite-horizon discounted problems by fixed-point
+iteration; and the **LP form of DP** connects everything back to the prerequisite course.
+Every later chapter is a way of solving, approximating, or learning the objects defined here.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Formalize a decision problem as an MDP $(\mathcal{S}, \mathcal{A}, P, c, \gamma)$ and write
+   its Bellman expectation and optimality equations.
+
+2. Solve finite-horizon problems exactly by **backward induction**.
+3. Implement **value iteration** and **policy iteration** from scratch, choose stopping rules
+   with certified accuracy, and explain when each is preferable.
+
+4. Prove ★ that the Bellman operator is a $\gamma$-contraction in the sup norm, and derive the
+   geometric convergence of value iteration and finite termination of policy iteration.
+
+5. Write discounted DP as a **linear program** and interpret its dual variables as discounted
+   state-occupancy measures.
+
+6. Solve the running inventory example optimally and benchmark heuristic policies against the
+   DP optimum.
+
+## Prerequisites
+
+- Ch. 1 (formulation), Ch. 2 (Markov chains, Banach fixed-point theorem, tower property).
+- *Optimization Methods* Ch. 5 (LP), for the LP-form section.
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](03_value_policy_iteration.ipynb){download="03_value_policy_iteration.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/03-mdp-dynamic-programming/03_value_policy_iteration.ipynb) |
+
+## Reading
+
+- Bertsekas, *Reinforcement Learning and Optimal Control*, Ch. 1–2.
+- Puterman, *Markov Decision Processes*, Ch. 5–6 (rigorous treatment).
+- Sutton & Barto, *Reinforcement Learning: An Introduction*, Ch. 3–4.

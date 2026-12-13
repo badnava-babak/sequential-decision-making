@@ -1,0 +1,100 @@
+---
+title: 'Chapter 17: Online Convex Optimization & Regret'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+The fourth lens drops the last assumption. No distribution generates the data; the world presents an *arbitrary* sequence of convex loss functions --- possibly chosen by an adversary who has read your source code --- and you must decide before seeing each one. That anything survives this setting is one of the delights of the field: simple algorithms guarantee *regret* --- excess loss against the best fixed decision in hindsight --- growing only like $\sqrt{T}$, so the per-round gap vanishes. This chapter builds the core: exponential weights for experts, online gradient descent with its three-line $\sqrt{T}$ proof ★, the adversarial bandit (where determinism is fatal and randomization is the cure), and the online-to-batch conversion that quietly explains why SGD generalizes. Chapter 12's regret was stochastic; this one is unconditional --- and Chapter 18 aims it at control.
+:::
+
+# [17.1]{.header-section-number} The protocol {#sec:ch17-protocol}
+
+::: {#def:ch17-oco .thm-block .thm-definition}
+**Definition 17.1.1** (Online convex optimization). For rounds $t = 1, \dots, T$: the learner picks $\bm{x}_t \in \mathcal{K}$ (a convex, compact decision set); the environment reveals a convex loss $f_t : \mathcal{K} \to {\mathbb{R}}$; the learner pays $f_t(\bm{x}_t)$. No assumption relates $f_1, f_2, \dots$ --- the sequence may be chosen adversarially, even adaptively.
+:::
+
+::: {#def:ch17-regret .thm-block .thm-definition}
+**Definition 17.1.2** (Regret). $\displaystyle {\mathrm{Regret}}_T = \sum_{t=1}^T f_t(\bm{x}_t) - \min_{\bm{x} \in \mathcal{K}}
+\sum_{t=1}^T f_t(\bm{x})$.
+:::
+
+Read the comparator carefully: the benchmark is the best *fixed* decision in hindsight, not the best sequence (tracking every $f_t$'s minimizer is hopeless against an adversary --- and against *that* comparator no guarantee is possible). Sublinear regret means: on average, as good as the best constant expert/portfolio/parameter chosen by an oracle who saw everything. Modest-sounding, and strong enough to power everything below. Chapter 12's regret is the special case where $f_t$ comes i.i.d. from a distribution; there, $\log T$ was achievable --- here, $\sqrt{T}$ is the law of the land, and both rates are tight in their settings.
+
+# [17.2]{.header-section-number} Experts and exponential weights {#sec:ch17-hedge}
+
+The discrete grandparent: $K$ *experts*, round-$t$ losses $\bm{\ell}_t \in [0,1]^K$ revealed after the learner picks a distribution $\bm{p}_t$ over experts, paying $\bm{p}_t^{\mathsf{T}}\bm{\ell}_t$.
+
+::: {#def:ch17-hedgealg .thm-block .thm-definition}
+**Definition 17.2.1** (Hedge / exponential weights). $w_{1,i} = 1$; play $\bm{p}_t \propto \bm{w}_t$; update $w_{t+1, i} = w_{t, i}\, e^{-\eta\, \ell_{t,i}}$.
+:::
+
+::: {#thm:ch17-hedge .thm-block .thm-theorem}
+**Theorem 17.2.2** (Hedge regret ★). With $\eta = \sqrt{8 \ln K / T}$: $\displaystyle {\mathrm{Regret}}_T \le \sqrt{\tfrac{T}{2} \ln K}$.
+:::
+
+::: {.proof name="Proof shape ★"}
+Track the potential $\Phi_t = \ln \sum_i w_{t,i}$. Each round, $\Phi_{t+1} - \Phi_t = \ln {\mathbb{E}}_{i \sim \bm{p}_t} e^{-\eta \ell_{t,i}} \le -\eta\, \bm{p}_t^{\mathsf{T}}\bm{\ell}_t + \tfrac{\eta^2}{8}$ (Hoeffding's lemma on the moment-generating function). Summing over $t$, and using $\Phi_{T+1} \ge \ln w_{T+1, i^\star} = -\eta L^\star$ (the best expert's weight) with $\Phi_1 = \ln K$, gives $-\eta L^\star \le \ln K - \eta L_{\text{alg}} + \tfrac{\eta^2 T}{8}$; rearranging yields $L_{\text{alg}} - L^\star \le \frac{\ln K}{\eta} + \frac{\eta T}{8}$, and the stated $\eta$ balances the two terms.
+:::
+
+The exponential-weights pattern --- multiplicative updates, a log-sum-exp potential, a $\sqrt{T \ln K}$ bill --- recurs everywhere: boosting, mirror descent (Hedge *is* mirror descent with the entropy regularizer over the simplex ★), portfolio selection, and EXP3 below.
+
+# [17.3]{.header-section-number} Online gradient descent {#sec:ch17-ogd}
+
+For continuous decisions, project the prerequisite course's workhorse into the protocol:
+
+::: {#def:ch17-ogd .thm-block .thm-definition}
+**Definition 17.3.1** (OGD). $\bm{x}_{t+1} = \Pi_{\mathcal{K}}\bigl( \bm{x}_t - \eta_t \nabla f_t(\bm{x}_t) \bigr)$ --- one (sub)gradient step on *today's* loss, projected back into the feasible set.
+:::
+
+::: {#thm:ch17-ogd .thm-block .thm-theorem}
+**Theorem 17.3.2** (OGD regret ★). If $\mathcal{K}$ has diameter $D$ and $\left\lVert \nabla f_t \right\rVert \le G$, then with $\eta_t = \frac{D}{G\sqrt{t}}$: $\displaystyle {\mathrm{Regret}}_T \le \tfrac32 D G \sqrt{T}$.
+:::
+
+::: proof
+★ Let $\bm{x}^\star$ be the hindsight optimum. Expanding the projected step (projections are nonexpansive --- *Optimization Methods*, Ch. 3): $$\left\lVert \bm{x}_{t+1} - \bm{x}^\star \right\rVert^2 \le \left\lVert \bm{x}_t - \bm{x}^\star \right\rVert^2
+  - 2\eta_t \nabla f_t(\bm{x}_t)^{\mathsf{T}}(\bm{x}_t - \bm{x}^\star) + \eta_t^2 G^2 .$$ Convexity gives $f_t(\bm{x}_t) - f_t(\bm{x}^\star) \le \nabla f_t(\bm{x}_t)^{\mathsf{T}}(\bm{x}_t -
+\bm{x}^\star)$; rearrange, sum over $t$, telescope the distance terms (paying $D^2$ at the step-size changes), and plug the schedule. Three lines of the prerequisite course's algebra --- no statistics anywhere.
+:::
+
+Refinements worth knowing ★: $\alpha$-strongly convex losses admit $\eta_t = 1/(\alpha t)$ and ${\mathrm{Regret}}_T = O(\frac{G^2}{\alpha} \log T)$ --- the adversarial world's analogue of Chapter 12's gap-dependent $\log T$; and *Follow the Regularized Leader* recovers OGD/Hedge as two instances of one mirror-descent template.
+
+#### Online-to-batch.
+
+If the $f_t$ *are* i.i.d. samples $f(\cdot; \xi_t)$ of a stochastic objective, averaging OGD's iterates converts the regret bound into ${\mathbb{E}}F(\bar{\bm{x}}_T) - F(\bm{x}^\star) \le {\mathrm{Regret}}_T / T = O(1/\sqrt{T})$ --- SGD's convergence rate (*Optimization Methods*, Ch. 11), rederived as a corollary of an adversarial guarantee. The adversarial analysis is not a luxury: it is one honest proof that covers the stochastic case for free.
+
+# [17.4]{.header-section-number} Adversarial bandits: EXP3 {#sec:ch17-exp3}
+
+Now hide the losses: only the chosen arm's loss is observed (bandit feedback), and the sequence is adversarial --- Chapter 12 with the distribution deleted.
+
+#### Determinism is fatal.
+
+Against any deterministic learner, an adversary who simulates it assigns loss $1$ to the arm about to be chosen and $0$ elsewhere: the learner pays $T$ while the best fixed arm pays $\le T/2$ (pigeonhole) --- *linear* regret, unavoidable. The notebook stages exactly this execution against UCB1 and watches it absorb maximal loss. Randomization is not a convenience here; it is the entire defense --- the adversary can read your algorithm but not your coin flips.
+
+::: {#def:ch17-exp3 .thm-block .thm-definition}
+**Definition 17.4.1** (EXP3). Run Hedge over arms, feeding it the *importance-weighted* loss estimates $\hat\ell_{t,i} = \frac{\ell_{t,i}}{p_{t,i}} \mathbf{1}[A_t = i]$ (unbiased: ${\mathbb{E}}\hat\ell_{t,i} = \ell_{t,i}$), optionally mixing in a little uniform exploration.
+:::
+
+::: {.thm-block .thm-theorem}
+**Theorem 17.4.2** (EXP3 regret ★). ${\mathbb{E}}\, {\mathrm{Regret}}_T = O\bigl( \sqrt{T K \log K} \bigr)$ against any (oblivious) adversary.
+:::
+
+The price of bandit feedback relative to full information is the extra $\sqrt{K}$ --- the importance weights' variance ($1/p_{t,i}$ can be large exactly where information is scarce). One estimator design (importance weighting, Chapter 14's prioritized-replay correction in miniature), one algorithm reused (Hedge), one clean price tag.
+
+# [17.5]{.header-section-number} The regret landscape {#sec:ch17-landscape}
+
+::: center
+| **setting** | **feedback** | **algorithm** | **regret** |
+|:---|:---|:---|:---|
+| stochastic bandit (Ch. 12) | bandit | UCB / Thompson | $O(\log T)$ (gap-dep.) |
+| experts, adversarial | full | Hedge | $O(\sqrt{T \log K})$ |
+| OCO, adversarial | gradient | OGD / FTRL | $O(\sqrt{T})$; $O(\log T)$ str. cvx |
+| bandit, adversarial | bandit | EXP3 | $O(\sqrt{T K \log K})$ |
+:::
+
+Two axes --- how much you see, and how nasty the world is --- and every cell answered with a matching-order guarantee. What is *not* yet on the map: *state*. When today's decision changes tomorrow's losses through dynamics, regret must be defined against policies rather than points, and the analysis must survive the coupling. That synthesis --- no-regret learning with dynamics, the provable meeting point of this pillar and Pillar B --- is Chapter 18.

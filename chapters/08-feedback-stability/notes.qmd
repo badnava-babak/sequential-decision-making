@@ -1,0 +1,94 @@
+---
+title: 'Chapter 8: Feedback Control & Stability'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+Pillar B begins. Optimal control asks *what is the best input*; control theory asks prior and blunter questions: can this system be steered at all? Can its internal state be seen from its outputs? Where can feedback put the closed-loop dynamics, and what does it cost to put them there? And --- the discipline's signature move --- how is stability *certified*, by an energy-like function that provably decreases, rather than observed in simulation? This chapter develops controllability, observability, pole placement, and Lyapunov's direct method ★ for linear systems, retroactively illuminating LQR's assumptions and MPC's stability proof, and stocking the toolbox that nonlinear, robust, and learned control (Chapters 10, 11, 18) will draw on.
+:::
+
+# [8.1]{.header-section-number} The setting {#sec:ch8-setting}
+
+We study the linear time-invariant system $$\bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t, \qquad
+  \bm{y}_t = \bm{C} \bm{x}_t,
+  \qquad \bm{x} \in {\mathbb{R}}^n, \ \bm{u} \in {\mathbb{R}}^m, \ \bm{y} \in {\mathbb{R}}^p,$$ (discrete time; every statement has a continuous-time twin via Chapter 2's dictionary). Chapter 5 already *used* this setting; now we interrogate it. Two structural questions precede any design: what can the input *do* (controllability), and what does the output *reveal* (observability)?
+
+# [8.2]{.header-section-number} Controllability {#sec:ch8-controllability}
+
+::: {#def:ch8-ctrb .thm-block .thm-definition}
+**Definition 8.2.1** (Controllability). $(\bm{A}, \bm{B})$ is *controllable* if for every pair of states $\bm{x}_0, \bm{x}_\star$ there exist a finite $T$ and inputs $\bm{u}_0, \dots, \bm{u}_{T-1}$ driving $\bm{x}_0$ to $\bm{x}_T = \bm{x}_\star$.
+:::
+
+Unrolling the dynamics (Chapter 2), $\bm{x}_T - \bm{A}^T \bm{x}_0$ is a linear combination of the columns of $\bm{B}, \bm{A} \bm{B}, \dots, \bm{A}^{T-1} \bm{B}$; Cayley--Hamilton caps the useful powers at $n - 1$:
+
+::: {#thm:ch8-kalman .thm-block .thm-theorem}
+**Theorem 8.2.2** (Kalman rank test). $(\bm{A}, \bm{B})$ is controllable iff the *controllability matrix* $$\mathcal{C} \;=\; \bigl[ \bm{B} \ \ \bm{A} \bm{B} \ \ \cdots \ \ \bm{A}^{n-1} \bm{B} \bigr]
+  \in {\mathbb{R}}^{n \times nm}$$ has rank $n$. Moreover any reachable state is reachable in at most $n$ steps.
+:::
+
+Rank is a yes/no answer; engineering wants *how controllable*. The right quantitative object is the *controllability Gramian* $$\bm{W}_c \;=\; \sum_{k=0}^{\infty} \bm{A}^k \bm{B} \bm{B}^{\mathsf{T}}(\bm{A}^{\mathsf{T}})^k
+  \qquad (\rho(\bm{A}) < 1),$$ which solves the Lyapunov equation $\bm{A} \bm{W}_c \bm{A}^{\mathsf{T}}- \bm{W}_c = -\bm{B} \bm{B}^{\mathsf{T}}$ and measures the input energy needed to reach a state: reaching $\bm{x}$ costs at least $\bm{x}^{\mathsf{T}}\bm{W}_c^{-1} \bm{x}$ ★. Small eigenvalues of $\bm{W}_c$ = expensive directions; Problem Set 5's position-only cart-pole (observable "barely," smallest singular value $10^{-6}$) was this phenomenon on the dual side.
+
+::: {#ex:ch8-uncontrollable .thm-block .thm-example}
+**Example 8.2.3** (When controllability fails). Two identical carts driven by the *same* force: $\bm{A} = \bm{I}_2$, $\bm{B} = (1, 1)^{\mathsf{T}}$-ish structure. The difference of their positions is untouched by any input --- $\mathcal{C}$ has rank 1, and the uncontrollable subspace is exactly the difference coordinate. Symmetry is the classic cause of lost controllability; the fix is structural (separate actuators), not algorithmic.
+:::
+
+# [8.3]{.header-section-number} Observability, and duality {#sec:ch8-observability}
+
+::: {#def:ch8-obsv .thm-block .thm-definition}
+**Definition 8.3.1** (Observability). $(\bm{A}, \bm{C})$ is *observable* if the initial state $\bm{x}_0$ is uniquely determined by any $n$ consecutive outputs $\bm{y}_0, \dots, \bm{y}_{n-1}$ (with known inputs).
+:::
+
+::: {#thm:ch8-duality .thm-block .thm-theorem}
+**Theorem 8.3.2** (Duality). $(\bm{A}, \bm{C})$ is observable iff $(\bm{A}^{\mathsf{T}}, \bm{C}^{\mathsf{T}})$ is controllable; the observability matrix $\mathcal{O} = [\bm{C}; \bm{C} \bm{A}; \dots; \bm{C} \bm{A}^{n-1}]$ must have rank $n$, and the observability Gramian is the controllability Gramian of the dual pair.
+:::
+
+Duality is the formal engine behind Chapter 5's control/estimation twinning: pole placement for $(\bm{A}^{\mathsf{T}}, \bm{C}^{\mathsf{T}})$ *is* observer design for $(\bm{A}, \bm{C})$ (Chapter 9 builds the observers). The weaker notions *stabilizability* (uncontrollable modes are stable) and *detectability* (unobservable modes are stable) are exactly the hypotheses Theorem [5.3.1](../05-lqr-lqg/notes.qmd#thm:ch5-are) needed --- the unstable part must be steerable and visible; the stable remainder can be left alone.
+
+# [8.4]{.header-section-number} Pole placement {#sec:ch8-poleplacement}
+
+Feedback $\bm{u} = -\bm{K} \bm{x}$ replaces $\bm{A}$ by $\bm{A} - \bm{B} \bm{K}$. How much can $\bm{K}$ reshape the spectrum?
+
+::: {#thm:ch8-place .thm-block .thm-theorem}
+**Theorem 8.4.1** (Pole placement). If $(\bm{A}, \bm{B})$ is controllable, then for *any* symmetric-conjugate set of $n$ complex numbers $\{\mu_1, \dots, \mu_n\}$ there exists $\bm{K}$ with $\operatorname{eig}(\bm{A} - \bm{B} \bm{K}) = \{\mu_i\}$. For single-input systems $\bm{K}$ is unique and given by *Ackermann's formula* $$\bm{K} \;=\; \bm{e}_n^{\mathsf{T}}\, \mathcal{C}^{-1}\, \chi_{\text{des}}(\bm{A}),$$ where $\chi_{\text{des}}$ is the desired characteristic polynomial and $\bm{e}_n$ the last unit vector.
+:::
+
+::: {.proof name="Proof idea ★"}
+In the *controllable canonical form* --- reachable coordinates where $\bm{A}$ is a companion matrix and $\bm{B} = \bm{e}_n$ --- state feedback edits the companion matrix's last row, i.e. the characteristic polynomial's coefficients, freely. Controllability is exactly what makes the change of coordinates exist; Ackermann's formula is the recipe pulled back to the original coordinates.
+:::
+
+Placement answers *can*; design asks *should*. Aggressive poles (deep in the unit disk) buy speed and pay in gain: $\left\lVert \bm{K} \right\rVert$ grows, actuators saturate (Chapter 6's opening problem), measurement noise is amplified, and robustness margins shrink. Weakly controllable directions make this brutal: moving a mode that the Gramian prices at $10^{6}$ demands commensurate gain. LQR (Chapter 5) is best understood as pole placement with the aggression *priced* by $\bm{Q}, \bm{R}$ rather than dictated --- the notebook's sweep makes the trade visible. Modern practice: prototype with placement intuition, ship LQR/MPC.
+
+# [8.5]{.header-section-number} Lyapunov's direct method ★ {#sec:ch8-lyapunov}
+
+Simulation shows trajectories; certification needs a proof object. Lyapunov's insight: find a scalar "energy" that every trajectory must dissipate.
+
+::: {#thm:ch8-lyapunov .thm-block .thm-theorem}
+**Theorem 8.5.1** (Lyapunov, discrete time ★). Let $V : {\mathbb{R}}^n \to {\mathbb{R}}_{\ge 0}$ be continuous with $V({\bm{0}}) = 0$, $V(\bm{x}) > 0$ for $\bm{x} \ne {\bm{0}}$, and radially unbounded. If along all trajectories of $\bm{x}_{t+1} = g(\bm{x}_t)$ $$V(g(\bm{x})) - V(\bm{x}) \;<\; 0 \qquad \text{for all } \bm{x} \ne {\bm{0}},$$ then the origin is globally asymptotically stable. (With $\le 0$: stability; with decrease $\le -c\,V$: geometric convergence.)
+:::
+
+For linear systems the search for $V$ is a *linear algebra problem*:
+
+::: {#thm:ch8-lyapeq .thm-block .thm-theorem}
+**Theorem 8.5.2** (Lyapunov equation). $\rho(\bm{A}) < 1$ iff for every $\bm{Q} \succ 0$ the *Lyapunov equation* $$\bm{A}^{\mathsf{T}}\bm{P} \bm{A} - \bm{P} \;=\; -\bm{Q}$$ has a unique solution $\bm{P} \succ 0$; then $V(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{P} \bm{x}$ certifies stability. ($\bm{P} = \sum_k (\bm{A}^{\mathsf{T}})^k \bm{Q} \bm{A}^k$ exhibits the solution.)
+:::
+
+Three connections make this more than a definition:
+
+- **LQR's value function is a Lyapunov function.** The closed-loop form of the DARE (Problem Set 6, Problem 2a) *is* a Lyapunov equation with $\bm{Q} + \bm{K}^{\mathsf{T}}\bm{R} \bm{K}$ on the right: optimality hands you the certificate. MPC's stability theorem (Theorem [6.4.1](../06-model-predictive-control/notes.qmd#thm:ch6-stability)) ran the same argument with $V_H$.
+
+- **Transients, quantified.** Spectral radius governs asymptotics but not peaks (Problem Set 2's non-normal $10\times$ overshoot). Lyapunov levels do both: trajectories cannot leave a sublevel set of $V$, giving the bound $\left\lVert \bm{x}_t \right\rVert^2 \le \kappa(\bm{P}) \left\lVert \bm{x}_0 \right\rVert^2 \lambda^t$ with explicit constants ★.
+
+- **The certificate is checkable by convex optimization.** "$\exists \bm{P} \succ 0$ with $\bm{A}^{\mathsf{T}}\bm{P} \bm{A} - \bm{P} \prec 0$" is a linear matrix inequality --- a semidefinite program (*Optimization Methods*, Ch. 5). This observation scales: robustness LMIs (Chapter 11) and safety certificates for learned controllers are the same computation with more blocks.
+
+For nonlinear systems (Chapter 10) the direct method survives intact --- only the *search* for $V$ stops being linear algebra; near an equilibrium, the linearization's $\bm{P}$ still certifies *local* stability (Lyapunov's indirect method).
+
+# [8.6]{.header-section-number} What this chapter changes {#sec:ch8-place-in-course}
+
+Retroactively: Theorem [5.3.1](../05-lqr-lqg/notes.qmd#thm:ch5-are)'s hypotheses are now theorems-with-content (stabilizability/detectability), the Kalman filter's convergence conditions are the dual pair, and MPC's stability proof is recognizably Lyapunov. Prospectively: Chapter 9 designs observers by duality; Chapter 10 takes the direct method nonlinear (control-Lyapunov functions, feedback linearization); Chapter 11 prices model error against Lyapunov/LMI certificates; and Chapter 18's learned controllers are graded --- by regret *and* by stability --- in exactly this language.

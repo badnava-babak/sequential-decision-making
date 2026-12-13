@@ -1,0 +1,73 @@
+---
+title: 'Chapter 4: Deterministic Optimal Control'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](04_pontryagin_vs_hjb.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+Dynamic programming taken to continuous time. We pose the deterministic optimal control
+problem, derive the **Euler–Lagrange equation** of the calculus of variations, obtain the
+**Hamilton–Jacobi–Bellman (HJB) equation** as the continuous-time limit of the DP recursion,
+and state **Pontryagin's maximum principle** ★ — first-order necessary conditions that turn an
+optimal control problem into a two-point boundary value problem, with the costate as the
+gradient of the value function. A scalar linear-quadratic example is solved three ways — PMP
+(BVP), HJB (Riccati ODE), and discretized DP — and all three agree, making the chapter's
+message concrete: *one problem, three formalisms*. Closes with when to use which.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Pose a continuous-time optimal control problem (dynamics, running/terminal cost, boundary
+   conditions) and recognize its discrete-time DP counterpart.
+
+2. Derive and apply the **Euler–Lagrange equation** to classical variational problems.
+3. Derive the **HJB equation** from the principle of optimality and verify candidate value
+   functions against it.
+
+4. State and apply **Pontryagin's maximum principle** ★: form the Hamiltonian, write the
+   costate dynamics, and reduce the problem to a two-point BVP.
+
+5. Explain the relation costate $=$ value-function gradient, and PMP ↔ HJB ↔ DP.
+6. Solve optimal control problems numerically: `solve_bvp` for PMP, Riccati ODEs for LQ
+   problems, and grid-based DP with interpolation.
+
+## Prerequisites
+
+- Ch. 2 (linear systems, matrix exponential), Ch. 3 (DP, backward induction).
+- Multivariable calculus and ODEs; *Optimization Methods* Ch. 6 (Lagrange multipliers/KKT).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](04_pontryagin_vs_hjb.ipynb){download="04_pontryagin_vs_hjb.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/04-optimal-control/04_pontryagin_vs_hjb.ipynb) |
+
+## Reading
+
+- Bertsekas, *Dynamic Programming and Optimal Control*, Vol. I, Ch. 3 (deterministic
+  continuous-time).
+
+- Liberzon, *Calculus of Variations and Optimal Control Theory*, Ch. 2–5.
+- Kirk, *Optimal Control Theory: An Introduction*, Ch. 4–5.

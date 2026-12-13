@@ -1,0 +1,74 @@
+---
+title: 'Chapter 2: Mathematical Background ★'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](02_markov_and_linear_systems.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The mathematical toolkit the rest of the course leans on, collected in one place: **Markov
+chains** (transition matrices, stationary distributions, ergodicity) — the probabilistic
+skeleton of MDPs; **linear dynamical systems** (solutions, the matrix exponential,
+discretization) and a **stability primer** (eigenvalues, spectral radius) — the skeleton of the
+control chapters; **norms and contraction mappings** with the Banach fixed-point theorem — the
+engine behind value iteration's convergence in Chapter 3; and **conditional expectation** and
+the tower property — the grammar of every Bellman equation. A closing pointer box lists the
+results assumed from the prerequisite optimization course. Mostly a refresher (★): assign as
+reading for well-prepared cohorts.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Compute and interpret **stationary distributions** of finite Markov chains, and state when
+   they are unique and when the chain converges to them.
+
+2. Solve linear dynamical systems in discrete and continuous time, **discretize** a
+   continuous-time system, and classify stability by **eigenvalues / spectral radius**.
+
+3. State and prove the **Banach fixed-point theorem**, and verify that a given map is a
+   contraction in a given norm.
+
+4. Manipulate **conditional expectations** (tower property, taking out what is known) as used
+   in Bellman equations.
+
+5. Numerically verify all of the above in NumPy (power iteration, eigen-decompositions,
+   simulation of stable/unstable systems).
+
+## Prerequisites
+
+- *Optimization Methods and Their Applications* (course prerequisite).
+- Linear algebra: eigenvalues/eigenvectors, matrix norms.
+- Probability: random variables, expectation, conditioning.
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](02_markov_and_linear_systems.ipynb){download="02_markov_and_linear_systems.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/02-mathematical-background/02_markov_and_linear_systems.ipynb) |
+
+## Reading
+
+- Bertsekas, *Dynamic Programming and Optimal Control*, Vol. I, Appendix.
+- Åström & Murray, *Feedback Systems*, Ch. 5–6 (linear systems).
+- Levin & Peres, *Markov Chains and Mixing Times*, Ch. 1 (optional).

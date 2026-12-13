@@ -1,0 +1,145 @@
+---
+title: 'Chapter 1: Introduction & the Sequential Decision Problem'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+A sequential decision problem asks: *given a system that evolves over time, partly under our influence and partly by chance, what should we do now --- knowing we will get to act again later?* This chapter defines the problem's ingredients --- state, action, dynamics, cost, horizon, policy, objective --- and the dichotomies that organize the entire field: open- vs. closed-loop, deterministic vs. stochastic, model-based vs. model-free, stochastic vs. adversarial. We formulate one running example (inventory control) and preview how each of the course's four pillars --- optimization-based optimal control, control theory, reinforcement learning, and online learning --- attacks it. The message of the course is that these are four lenses on *one* problem, joined at the root by dynamic programming and the Bellman equation.
+:::
+
+# [1.1]{.header-section-number} From optimization to decisions over time
+
+The prerequisite course studied problems of the form $$\mathop{\mathrm{minimize}}_{\bm{x} \in {\mathbb{R}}^n} \ f_0(\bm{x}) \quad \text{subject to}\quad\ f_i(\bm{x}) \le 0,\ i = 1, \dots, m,$$ where one decision $\bm{x}$ is chosen once, all data are known, and the story ends when the solver returns. Most real decisions are not like this. A warehouse orders stock every week; a quadcopter adjusts its rotors hundreds of times per second; a trading desk unwinds a position over a day; a data center reallocates jobs as demand arrives. Three features separate these from static optimization:
+
+1.  **Time and dynamics.** Today's decision changes tomorrow's situation. Decisions cannot be evaluated in isolation, only as part of a trajectory.
+
+2.  **Uncertainty.** Demand, disturbances, prices, and sensor readings are not known in advance. The consequences of an action are partly random.
+
+3.  **Information.** We will observe more before we act again. A good decision now accounts for the fact that future decisions can *react* to future information.
+
+The third feature is the deep one. It means the object we optimize is not a vector of numbers but a *policy* --- a rule mapping situations to actions --- and it is what makes sequential decision making a subject of its own rather than a large static program.
+
+# [1.2]{.header-section-number} The ingredients {#sec:ch1-ingredients}
+
+::: {#def:ch1-sdp .thm-block .thm-definition}
+**Definition 1.2.1** (Sequential decision problem). A (discrete-time) *sequential decision problem* consists of:
+
+- a **state** $s_t \in {\mathcal{S}}$: the information needed to describe the system at time $t$, sufficient to make the future depend on the past only through it;
+
+- an **action** (or control) $a_t \in {\mathcal{A}}(s_t)$: the decision made at time $t$, possibly constrained by the state;
+
+- **dynamics**: a rule producing the next state, written $s_{t+1} = f(s_t, a_t, w_t)$ with disturbance $w_t$, or as a transition kernel $P(s_{t+1} \mid s_t, a_t)$;
+
+- a **stage cost** $c(s_t, a_t)$ (or reward $r(s_t, a_t) = -c(s_t, a_t)$; control minimizes cost, RL maximizes reward --- the theories are mirror images);
+
+- a **horizon**: finite ($t = 0, \dots, H-1$, often with a terminal cost $c_H(s_H)$) or infinite (with discount factor $\gamma\in (0,1)$ or an average-cost criterion);
+
+- a **policy** $\pi$: a rule $a_t = \pi_t(\cdot)$ mapping available information to actions;
+
+- an **objective**: minimize expected total cost, []{#eq:ch1-objective}$$J(\pi) \;=\; {\mathbb{E}}_{}\!\left[\, \sum_{t=0}^{H-1} c(s_t, a_t) + c_H(s_H)\right]
+        \qquad \text{or} \qquad
+        J(\pi) \;=\; {\mathbb{E}}_{}\!\left[\, \sum_{t=0}^{\infty} \gamma^{t}\, c(s_t, a_t)\right],
+   \tag{1.1}$$ the expectation over disturbances, with $a_t = \pi_t(s_t)$.
+
+The problem is to find $\pi^\star \in \mathop{\mathrm{arg\,min}}_\pi J(\pi)$.
+:::
+
+Every chapter of this course studies a special case, relaxation, or solution method for Definition [1.2.1](#def:ch1-sdp). Two remarks before our first example.
+
+::: {#rem:ch1-state .thm-block .thm-remark}
+**Remark 1.2.2** (What makes a state). The state is a modeling choice, not a given. It must be rich enough that $(s_t, a_t)$ determines the distribution of $s_{t+1}$ --- the *Markov property* --- and lean enough to compute with. Much of practical modeling is state design: augmenting with delayed quantities, pending orders, or filter estimates until the Markov property holds.
+:::
+
+::: {#rem:ch1-information .thm-block .thm-remark}
+**Remark 1.2.3** (Information structure). Definition [1.2.1](#def:ch1-sdp) lets the policy see the state exactly (*full observability*). When only a noisy measurement $y_t = h(s_t, v_t)$ is available, the policy must act on the measurement history; Chapter 9 builds estimators that compress that history back into a state-like object. Throughout, *who knows what, when* is as much a part of the problem as the dynamics.
+:::
+
+# [1.3]{.header-section-number} A running example: inventory control {#sec:ch1-inventory}
+
+::: {#ex:ch1-inventory .thm-block .thm-example}
+**Example 1.3.1** (Inventory control). Each week $t$ a warehouse holds stock $s_t \in {\mathbb{Z}}$ (backorders allowed: $s_t < 0$), orders $a_t \ge 0$ units at unit cost $p$, and then meets random demand $w_t \ge 0$: $$s_{t+1} \;=\; s_t + a_t - w_t .$$ Holding a unit for a week costs $h$; failing to serve a unit of demand costs $b$ (a backorder / lost-goodwill penalty). The stage cost is $$c(s_t, a_t) \;=\; p\, a_t \;+\; h\, \max(s_t + a_t - w_t,\, 0) \;+\; b\, \max(w_t - s_t - a_t,\, 0),$$ and the objective is the expected total cost over a season of $H$ weeks, as in [(1.1)](#eq:ch1-objective). The trade-off is the essence of sequential decision making: order too much and pay holding cost; too little and pay shortage cost; and this week's order shapes every later week's starting stock.
+:::
+
+This little problem has all the ingredients --- and it is genuinely sequential: the optimal order this week depends on what we expect to be able to do in later weeks. It will follow us through the whole course.
+
+# [1.4]{.header-section-number} Open-loop plans vs. closed-loop policies {#sec:ch1-loop}
+
+Two very different objects can be called a \"solution\":
+
+- An **open-loop plan** commits to a sequence of actions $a_0, a_1, \dots$ now. Formally, each $\pi_t$ is a constant function. Finding the best plan is a *static* optimization over the vector $(a_0, \dots, a_{H-1})$.
+
+- A **closed-loop (feedback) policy** chooses each action after observing the current state: $a_t = \pi_t(s_t)$. The optimization is over *functions*.
+
+::: {#prop:ch1-feedback .thm-block .thm-proposition}
+**Proposition 1.4.1** (Feedback dominates). For any sequential decision problem, $\min_{\text{closed-loop } \pi} J(\pi) \le
+\min_{\text{open-loop } \pi} J(\pi)$, since open-loop plans are the constant-policy special case. In deterministic problems the two optima coincide: given $s_0$ and the optimal policy, the induced action sequence is an equally good plan. Under uncertainty the inequality is typically strict.
+:::
+
+::: {#ex:ch1-feedback-value .thm-block .thm-example}
+**Example 1.4.2** (The value of feedback in Example [1.3.1](#ex:ch1-inventory)). Suppose demand is *persistent*: the two weeks' demands are equal, both $0$ or both $2$ with probability $\tfrac12$ each, with $H= 2$, $s_0 = 0$, $p = 1$, $h = b = 10$. An open-loop plan fixes $(a_0, a_1)$ before seeing anything, so its week-2 order cannot use what week 1 revealed; the best plan costs $J = 30$. A feedback policy observes $s_1 = a_0 - w_0$, *infers* the demand scenario, and orders exactly right in week 2: the best policy ($a_0 = 0$; then $a_1 = 4$ if $s_1 = -2$, else $a_1 = 0$) costs $J = 12$ --- a $60\%$ improvement, purely from reacting to information. (The example notebook verifies these values by exhaustive enumeration and Monte Carlo.)
+:::
+
+Proposition [1.4.1](#prop:ch1-feedback) is why the field's central objects are policies, why control engineers speak of *feedback* with reverence, and why Chapter 6's model predictive control --- which re-solves an open-loop plan at every step, keeping only the first action --- is a bridge between the two worlds.
+
+# [1.5]{.header-section-number} The dichotomies that organize the field {#sec:ch1-dichotomies}
+
+Four independent questions classify any sequential decision problem, and --- not by accident --- the course's four pillars sit at four characteristic answers.
+
+1.  **Is the model known?** If the dynamics $f$ (or kernel $P$) and cost are known, we can *plan*: compute good actions by optimization or dynamic programming before touching the real system (Semester I). If not, we must *learn* from interaction (Semester II) --- or first *identify* a model (Chapter 11) and then plan.
+
+2.  **Is the system deterministic or stochastic?** Deterministic problems ($s_{t+1} = f(s_t, a_t)$) admit trajectory optimization (Chapters 4, 7); stochastic ones need expectations, distributions, and feedback (Chapters 3, 5, and Semester II).
+
+3.  **Is the state observed?** Full observability lets policies act on $s_t$; partial observability inserts an estimator (Chapter 9) between measurement and action.
+
+4.  **Is the uncertainty stochastic or adversarial?** Averages over a fixed distribution justify expectations; if the environment can be arbitrary or adversarial --- demand chosen by a competitor, disturbances with no useful distribution --- the right yardstick is *regret* against the best decision in hindsight (Chapters 17--18).
+
+# [1.6]{.header-section-number} Four lenses on one problem {#sec:ch1-lenses}
+
+Here is how each pillar of the course would attack Example [1.3.1](#ex:ch1-inventory). The point is not the details --- those fill the rest of the book --- but that all four are solving Definition [1.2.1](#def:ch1-sdp).
+
+## Lens A: optimization-based optimal control (Chapters 4--7) {#lens-a-optimization-based-optimal-control-chapters-47 .unnumbered}
+
+Assume the demand model is known. Write the $H$-week problem as one large optimization over order quantities and solve it --- the prerequisite course's toolkit, now with dynamics as constraints. For deterministic (or certainty-equivalent) demand this is a linear program; with constraints it becomes the receding-horizon strategy of **model predictive control**: each week, solve the plan over the next $H$ weeks, place the first order, observe demand, re-solve. Optimization does the work; feedback comes from re-solving.
+
+## Lens B: control theory (Chapters 8--11) {#lens-b-control-theory-chapters-811 .unnumbered}
+
+View the warehouse as a system to be *regulated* around a target stock level $\bar s$. A feedback law $a_t = \max(0,\, K(\bar s - s_t))$ corrects deviations; control theory asks for guarantees: Is the closed loop *stable*? How do stockouts decay after a demand shock? What if the demand distribution drifts (robustness), or is unknown and must be tracked (adaptation)? The emphasis is on the *closed-loop system's* behavior --- stability, transients, robustness --- rather than exact optimality.
+
+## Lens C: reinforcement learning (Chapters 12--16) {#lens-c-reinforcement-learning-chapters-1216 .unnumbered}
+
+Assume the demand distribution is *unknown*. Interact: try order quantities, observe costs, and improve. Q-learning estimates the long-run cost of each (stock, order) pair from data; policy-gradient methods tune the parameters of an order-up-to rule directly. The central new difficulty is **exploration**: to learn the cost of unusual stock levels one must occasionally visit them, paying real costs to gain information.
+
+## Lens D: online learning & no-regret control (Chapters 17--18) {#lens-d-online-learning-no-regret-control-chapters-1718 .unnumbered}
+
+Drop the statistical assumption entirely: demand may be arbitrary, even chosen by an adversary watching our orders. Seek a policy whose cumulative cost is provably close to that of the best fixed rule *in hindsight* --- sublinear *regret*. Online gradient descent on the order-up-to level achieves it. This lens supplies the guarantees that survive when distributions fail, and its regret yardstick has become the common currency of modern learning-and-control theory.
+
+## The taxonomy {#the-taxonomy .unnumbered}
+
+::: center
+| **Pillar** | **Model** | **Uncertainty** | **Signature question** |
+|:---|:---|:---|:---|
+| A. Optimal control | known | none/stochastic | what is the optimal plan/policy? |
+| B. Control theory | known (approx.) | disturbances | is the closed loop stable & robust? |
+| C. Reinforcement learning | unknown | stochastic | how to learn a policy from data? |
+| D. Online learning | unknown | adversarial | can we match hindsight (low regret)? |
+:::
+
+All four meet at the **Bellman equation** of Chapter 3: lens A solves it exactly, lens B solves it for linear-quadratic structure (Chapter 5) and studies the resulting loop, lens C estimates it from samples, and lens D replaces its expectation with worst-case sequences. When Chapter 16 uses a *learned* model inside MPC, and Chapter 18 proves regret bounds for *learned* controllers, the four lenses will have visibly merged back into one subject.
+
+# [1.7]{.header-section-number} Course roadmap and how to read these notes {#sec:ch1-roadmap}
+
+**Semester I --- model-based.** Chapter 2 ($\bigstar$) collects background: Markov chains, linear systems, contractions. Chapter 3 builds dynamic programming --- the root. Chapters 4--7 develop lens A (optimal control, LQR/LQG, MPC, trajectory optimization); Chapters 8--11 develop lens B (feedback and stability, estimation, nonlinear, robust & adaptive control).
+
+**Semester II --- learning-based.** Chapters 12--16 develop lens C (bandits and exploration, tabular methods, deep RL, policy gradients, model-based RL); Chapters 17--18 develop lens D (online convex optimization, online control); Chapter 19 closes with frontiers and the application capstones feeding the course project.
+
+Sections and results marked $\bigstar$ are graduate-track --- proofs and theory that undergraduates may skip without losing the thread. Every chapter pairs the mathematics with a runnable notebook ('examples/') and an assignment ('assignments/'); code runs in the pinned `uv` environment. Results from the prerequisite course are cited as *Optimization Methods*, Ch. $n$, and are not re-derived.
+
+#### Notation.
+
+States $s \in {\mathcal{S}}$, actions $a \in {\mathcal{A}}$, disturbances $w$, policy $\pi$, discount $\gamma$, horizon $H$, value functions $V$ and $Q$, Bellman operator ${\mathcal{T}}$, trajectories $\tau$. Vectors are bold ($\bm{x}$); $\left\lVert \cdot \right\rVert$ is the Euclidean norm unless subscripted. A full table is in the notes of Chapter 2.

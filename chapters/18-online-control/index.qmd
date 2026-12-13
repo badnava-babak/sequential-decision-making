@@ -1,0 +1,76 @@
+---
+title: 'Chapter 18: Online Control & Learning for Control ★'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](18_online_control.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The synthesis chapter: regret (Pillars C/D) meets state and stability (Pillars A/B). Two
+questions organize it. **Learning to control an unknown system**: certainty-equivalent
+adaptive LQR with decaying exploration achieves $\tilde O(\sqrt{T})$ regret against the
+omniscient LQR ★ — and the notebook shows both the theorem's shape (measured growth exponent
+≈ 0.65 after burn-in) and its necessity (remove the dither and the closed-loop
+identification bias destabilizes the loop: regret 10¹¹). **Controlling a known system
+against adversarial disturbances**: the nonstochastic-control framework, where
+**disturbance-action controllers** (policies linear in past observed disturbances) form a
+convex policy class that online gradient methods can learn — beating the
+white-noise-optimal LQR 3.7× under a predictable disturbance, with no stochastic model
+anywhere. The chapter closes the course's throughline: exploration = persistent excitation
+priced; adaptive control = regret-graded; stability = the constraint that makes online
+learning with state possible at all.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Define regret for control problems (against the best linear controller / the omniscient
+   LQR) and explain why memory/state makes it harder than OCO.
+
+2. Describe certainty-equivalence-with-exploration for unknown LQR and the
+   $\tilde O(\sqrt{T})$ result ★; connect the $T^{-1/4}$ dither schedule to Ch. 11's
+   trade-off computation.
+
+3. Demonstrate why exploration is *load-bearing* (closed-loop bias → destabilization).
+4. Explain the DAC parameterization and why it convexifies policy search; implement
+   online gradient descent over disturbance-feedback gains.
+
+5. Place the results: what is proven (linear systems), what is empirical (everything
+   bigger), and how stability constraints enter regret analyses ★.
+
+## Prerequisites
+
+- Ch. 5 (LQR), Ch. 11 (identification, dither trade-off), Ch. 12 (regret), Ch. 17 (OGD).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](18_online_control.ipynb){download="18_online_control.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/18-online-control/18_online_control.ipynb) |
+
+## Reading
+
+- Hazan & Singh, "Introduction to Online Nonstochastic Control" (monograph).
+- Abbasi-Yadkori & Szepesvári (2011); Simchowitz & Foster (2020) — regret for unknown LQR.
+- Agarwal, Bullins, Hazan, Kakade, Singh, "Online Control with Adversarial Disturbances"
+  (2019) — the DAC/GPC paper.

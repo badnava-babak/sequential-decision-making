@@ -1,0 +1,59 @@
+---
+title: 'Problem Set 1: Introduction & the Sequential Decision Problem'
+---
+
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/01_running_example.ipynb`.*
+
+# Problem 1: Formulation {#problem-1-formulation .unnumbered}
+
+For each scenario below, formulate the sequential decision problem in the sense of Definition [1.2.1](notes.qmd#def:ch1-sdp): name the *state* (and argue it is Markov), the *action* and its constraints, the *dynamics*, the *stage cost* (or reward), the *horizon*, and the *information* available when acting.
+
+(a) *Robotics:* a quadcopter must move from hover at position $A$ to hover at position $B$, using little energy and avoiding aggressive maneuvers.
+
+(b) *Operations:* a ride-hailing platform repositions idle drivers among $n$ city zones each quarter hour; riders appear randomly by zone and are lost if no driver is near.
+
+(c) *Finance:* a desk must sell $X$ shares by the end of the day; selling faster moves the price against it (market impact), selling slower risks adverse price moves.
+
+# Problem 2: The value of feedback, exactly {#problem-2-the-value-of-feedback-exactly .unnumbered}
+
+Consider the two-week inventory problem with $s_0 = 0$, $p = 1$, $h = b = 10$, order sizes $a_t \in \{0, 1, 2, 3, 4\}$, and dynamics $s_{t+1} = s_t + a_t - w_t$ with stage cost as in Example [1.3.1](notes.qmd#ex:ch1-inventory).
+
+(a) Let demand be *persistent*: $(w_0, w_1) = (0,0)$ or $(2,2)$, each with probability $\tfrac12$. Compute the optimal open-loop plan $(a_0, a_1)$ and its expected cost, and the optimal feedback policy $(a_0, \pi_1(s_1))$ and its expected cost.
+
+(b) Now let demand be *i.i.d.*: $w_0, w_1$ independent, each $0$ or $2$ with probability $\tfrac12$. Recompute both optima.
+
+(c) Compare the two feedback gaps and explain the difference in one paragraph: what, exactly, does the closed-loop policy learn from $s_1$ in each case?
+
+# Problem 3: State design and the Markov property {#problem-3-state-design-and-the-markov-property .unnumbered}
+
+A shop's weekly demand is *sticky*: with probability $q$ this week's demand equals last week's, and with probability $1 - q$ it is a fresh uniform draw from $\{0, 1, \dots, D\}$. The stock evolves as $s_{t+1} = s_t + a_t - w_t$.
+
+(a) Show that the stock level $s_t$ alone is not a Markov state for this problem (exhibit two histories with the same $s_t$ but different distributions of $s_{t+1}$ under the same actions).
+
+(b) Propose an augmented state that restores the Markov property, and specify its transition law.
+
+(c) Would your augmented state still suffice if demand were revealed only when it exceeds stock (i.e. you observe sales $\min(w_t, s_t + a_t)$, not demand)? Explain what breaks and name the chapter of this course that addresses it.
+
+# Problem 4: Classification {#problem-4-classification .unnumbered}
+
+Classify each problem along the four dichotomies of Section [1.5](notes.qmd#sec:ch1-dichotomies) (model known?, deterministic/stochastic, fully/partially observed, stochastic/adversarial), and name the pillar (A--D) you would reach for first, with one sentence of justification.
+
+(a) Landing a reusable rocket booster whose aerodynamics are modeled to high accuracy, in gusty wind.
+
+(b) Setting the temperature schedule of a building whose occupancy patterns and thermal response are unknown, learning from months of sensor logs.
+
+(c) Choosing which ads to show a stream of users whose click behavior shifts with trends and with competitors' campaigns.
+
+(d) Keeping a data center's cooling stable when a sensor may fail and report stale readings.
+
+# Problem 5: Coding: lead times and inventory position {#problem-5-coding-lead-times-and-inventory-position .unnumbered}
+
+Extend the notebook's inventory simulator so that orders arrive with a *one-week lead time*: an order placed in week $t$ becomes available stock in week $t+1$. Demand is i.i.d. uniform on $\{0, \dots, 8\}$; use $p = 1$, $h = 2$, $b = 6$, horizon $26$, $s_0 = 0$, and $10{,}000$ simulated seasons.
+
+(a) Explain why $s_t$ (stock on hand) is no longer a Markov state, and give the correct augmented state.
+
+(b) An order placed now can only influence stock from week $t{+}1$ onward, so it must cover demand over a *two-week protection interval* (the lead time plus the review period). Compute the corrected base-stock target $S^\ast_L$: the critical fractile $\frac{b - p}{b + h}$ of the *two-week* demand (the sum of two independent uniforms).
+
+(c) Implement three policies and estimate their mean costs (with standard errors) over $10{,}000$ seasons: (i) *naive on-hand* --- order up to the one-week target $S^\ast = 5$ based on stock on hand only; (ii) *position, wrong target* --- order up to $5$ based on the *inventory position* (stock on hand $+$ pipeline); (iii) *position, corrected target* --- order up to $S^\ast_L$ based on the position. Rank them and explain the ranking in one paragraph: why do the *state* and the *target* both have to be fixed?

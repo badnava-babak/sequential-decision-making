@@ -1,0 +1,75 @@
+---
+title: 'Chapter 1: Introduction & the Sequential Decision Problem'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary} [short]{.badge .text-bg-success}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](01_running_example.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+What a sequential decision problem is and why one formalism underlies optimal control, control
+theory, reinforcement learning, and online learning. We define the **ingredients** — state,
+action, dynamics, cost/reward, horizon, policy, objective — and the key dichotomies:
+**open- vs. closed-loop**, **deterministic vs. stochastic**, **model-based vs. model-free**,
+**stochastic vs. adversarial**. One running example (inventory control) is formulated once and
+then previewed through all **four lenses** of the course, ending with the taxonomy that maps
+each pillar to its assumptions and the course roadmap.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Identify the **ingredients** of a sequential decision problem (state, action, dynamics,
+   cost/reward, horizon, policy, objective, information structure) in a real application.
+
+2. Explain why **feedback (closed-loop) policies** dominate open-loop plans under uncertainty,
+   and exhibit a problem where they differ.
+
+3. Classify a problem along the course's dichotomies: deterministic/stochastic,
+   model-based/model-free, fully/partially observed, stochastic/adversarial.
+
+4. Describe, at a preview level, how each of the four pillars — optimal control, control
+   theory, reinforcement learning, online learning — would attack the same problem, and what
+   each assumes.
+
+5. Simulate a Markov decision process and evaluate a fixed policy by Monte Carlo rollouts in
+   NumPy.
+
+## Prerequisites
+
+- *Optimization Methods and Their Applications* (course prerequisite): modeling, convexity,
+  standard problem classes.
+
+- Probability: random variables, expectation, conditioning.
+- Python + NumPy; the `uv` environment (`uv sync`, then `uv run …`).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](01_running_example.ipynb){download="01_running_example.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/01-introduction/01_running_example.ipynb) |
+
+## Reading
+
+- Bertsekas, *Reinforcement Learning and Optimal Control*, Ch. 1.
+- Powell, *Reinforcement Learning and Stochastic Optimization*, Ch. 1 (the unified framework).
+- Sutton & Barto, *Reinforcement Learning: An Introduction*, Ch. 1.

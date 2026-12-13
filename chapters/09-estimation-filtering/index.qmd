@@ -1,0 +1,75 @@
+---
+title: 'Chapter 9: State Estimation & Filtering'
+---
+
+{{< include /_macros.qmd >}}
+
+Course version: [full]{.badge .text-bg-primary}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](09_filtering.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+Policies act on states; sensors deliver noisy, partial measurements. This chapter builds the
+machinery in between. **Luenberger observers** stabilize the estimation error by output
+injection — pole placement on the dual system (Ch. 8's duality, cashed in). The **Kalman
+filter** is then derived rigorously — as exact recursive Bayesian inference for
+linear-Gaussian models, and as the minimum-mean-square-error linear estimator in general —
+making precise what Chapter 5 used. For nonlinear systems we develop the **EKF** (linearize
+about the estimate), the **UKF** (propagate sigma points), and the **particle filter**
+(propagate samples; resample against degeneracy), with honest guidance on when each breaks.
+Throughout: the estimate is a **belief state** (Ch. 1's information story), and innovations
+are the diagnostic pulse of any filter.
+
+## Learning Objectives
+
+After this chapter, students can:
+
+1. Design a **Luenberger observer** by dual pole placement and prove error convergence.
+2. Derive the **Kalman filter** ★ two ways: recursive Bayes for linear-Gaussian models, and
+   MMSE orthogonality for general second-order noise; state exactly what is optimal when.
+
+3. Run filter diagnostics: innovation whiteness, covariance consistency (NEES/NIS-style
+   checks), and detect model error from colored innovations.
+
+4. Implement and compare **EKF vs. UKF** on a nonlinear system, and explain their failure
+   modes (linearization bias vs. sigma-point spread).
+
+5. Implement a **bootstrap particle filter**, diagnose weight degeneracy, and apply
+   resampling; know when particles are worth their cost (multimodality, strong nonlinearity).
+
+6. Use the estimation–control **duality** to transfer results (gains, Riccati theory,
+   convergence conditions) between the two problems.
+
+## Prerequisites
+
+- Ch. 2 (conditional expectation), Ch. 5 (KF preview, DARE), Ch. 8 (duality, pole placement).
+- Probability: Gaussian conditioning, Bayes rule.
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](09_filtering.ipynb){download="09_filtering.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sequential-decision-making/blob/main/chapters/09-estimation-filtering/09_filtering.ipynb) |
+
+## Reading
+
+- Anderson & Moore, *Optimal Filtering*, Ch. 2–4.
+- Simon, *Optimal State Estimation*, Ch. 5, 13–15 (EKF/UKF/PF).
+- Särkkä, *Bayesian Filtering and Smoothing*, Ch. 4–7.

@@ -1,0 +1,154 @@
+---
+title: 'Sequential Decision Making: Optimization, Control, and Reinforcement Learning
+  — Course Description'
+---
+
+## Catalog Description
+
+A rigorous, application-driven course on **making decisions over time under dynamics and
+uncertainty**. The course builds a single unifying formalism — state, dynamics, cost/reward,
+horizon, policy, and the **Bellman equation** — and then develops four complementary lenses on
+that one problem:
+
+1. **Optimization-based / optimal control** — when the model is known, plan by optimization:
+   the calculus of variations and Pontryagin's principle, the LQR/LQG, model predictive control,
+   and trajectory optimization.
+
+2. **Control theory** — the feedback view: stability, controllability/observability, state
+   estimation and filtering, and nonlinear, robust, and adaptive control.
+
+3. **Reinforcement learning** — when the model is unknown, learn from data: bandits and
+   exploration, tabular and deep value methods, policy gradients, and model-based RL/planning.
+
+4. **Online learning & no-regret control** — the adversarial view: online convex optimization,
+   regret, and nonstochastic/online control that ties bandits, control, and RL together.
+
+Every method is paired with runnable Python and a real example drawn from **robotics/control,
+operations, and finance**. Students learn to *formulate* a sequential decision problem, *choose
+or build* an appropriate method — planner, controller, estimator, or learner — and *analyze* its
+behavior (stability, optimality, regret, sample complexity).
+
+## Two Versions
+
+This material is offered as two versions built from one master curriculum:
+
+- **Comprehensive (two-semester).** The full 19-chapter sequence. **Semester I — Model-Based
+  SDM** covers the dynamic-programming spine, optimal control, and control theory (dynamics
+  known). **Semester II — Learning-Based SDM** covers reinforcement learning, online/no-regret
+  learning, and applied capstones (dynamics learned).
+
+- **Short (6–8 weeks).** An "essentials" track that selects a subset of the same chapters —
+  the MDP/DP spine, LQR and MPC, bandits, tabular and policy-gradient RL, and one applications
+  module — with a lighter workload and a mini-project. It uses the *same* notes, slides, and
+  example notebooks; it is a curated selection, not a separate text.
+
+## Audience
+
+Mixed graduate and advanced-undergraduate students in engineering, computer science, applied
+math, operations research, robotics, and quantitative finance. Core material is accessible to
+strong undergraduates; advanced material — convergence and stability proofs, Pontryagin's
+maximum principle, Lyapunov theory, and regret bounds — is marked **★** and is primarily for
+graduate students (optional for undergraduates).
+
+## Prerequisites
+
+- **Optimization Methods and Their Applications** (the companion course in this repository), or
+  equivalent: convex modeling, Lagrangian duality and KKT conditions, and gradient / Newton /
+  first-order methods. These are used throughout and are **not** re-derived; specific results are
+  cited back to that course.
+
+- **Linear algebra:** eigenvalues/eigenvectors, positive semidefiniteness, matrix exponentials,
+  norms.
+
+- **Multivariable calculus & ODEs:** gradients, Hessians, Taylor expansion, basic differential
+  equations (for continuous-time control).
+
+- **Probability:** random variables, expectation, variance, Markov chains, conditional
+  expectation (for MDPs, filtering, and RL).
+
+- **Programming:** working proficiency in **Python** (NumPy). No prior control or RL software
+  experience required; CVXPY, python-control, Gymnasium, and PyTorch are introduced as used.
+
+Chapter 2 (*Mathematical Background*) is a self-contained refresher for Markov chains, linear
+dynamical systems, and stability, plus a one-page pointer to the optimization results assumed
+from the prerequisite course; it can be assigned as reading or skipped by well-prepared cohorts.
+
+## Learning Outcomes
+
+By the end of the course, students will be able to:
+
+1. **Formulate** a real problem as a sequential decision problem — identify the state, dynamics,
+   objective, horizon, and information structure — and place it in the right class (MDP, optimal
+   control, bandit, POMDP-adjacent).
+
+2. **Solve known-model problems** by dynamic programming, the maximum principle, LQR/LQG, MPC,
+   and trajectory optimization, and reason about optimality and constraint handling.
+
+3. **Design and analyze feedback controllers and estimators** — stability (Lyapunov),
+   controllability/observability, Kalman filtering, and nonlinear/robust/adaptive control.
+
+4. **Apply reinforcement learning** — bandits, tabular TD/Q-learning, deep value methods, policy
+   gradients, and model-based RL — and reason about exploration, convergence, and the deadly
+   triad.
+
+5. **Use the online-learning / no-regret viewpoint** to analyze decision making against
+   adversarial or nonstationary environments, including online control.
+
+6. **Implement core algorithms from first principles** in Python (value/policy iteration, LQR,
+   MPC in CVXPY, Q-learning, policy gradient, OGD) and use standard libraries fluently.
+
+7. **See the unity of the field** — recognize the same Bellman/optimization backbone behind
+   control, RL, and online learning, and choose between planning, control, and learning for a
+   given problem.
+
+8. **Apply the toolkit to a substantial real problem** in robotics/control, operations, or
+   finance, and communicate the modeling choices and results.
+
+## Tools
+
+- **Python** with **NumPy** and **SciPy** for from-scratch algorithm implementations.
+- **CVXPY** for the optimization inside MPC and trajectory optimization (builds on the
+  prerequisite course).
+
+- **python-control** for classical/modern control (Riccati, pole placement,
+  controllability/observability).
+
+- **Gymnasium** for reinforcement-learning environments and **PyTorch** for deep RL (DQN, policy
+  gradients).
+
+- **Matplotlib** for visualization; **Jupyter** notebooks for all worked examples and the coding
+  portions of assignments.
+
+A reproducible environment is managed with [`uv`](https://docs.astral.sh/uv/) via
+`pyproject.toml` (run `uv sync`, then `uv run …`). All example notebooks are designed to run
+end-to-end on CPU with the open-source stack.
+
+## Assessment
+
+- **Problem sets** — per-chapter, combining theoretical exercises (derivations, stability/
+  convergence/regret proofs) with coding tasks.
+
+- **Final project** (comprehensive version) — a substantial applied sequential-decision project
+  in a domain of the student's choice; or a **mini-project** (short version).
+
+See [Syllabus full](/syllabus/syllabus-full.qmd) and [Syllabus short](/syllabus/syllabus-short.qmd) for the per-version schedule, grade weights, and
+policies.
+
+## References
+
+The course is self-contained, with notes provided per chapter. Recommended companion texts:
+
+- Bertsekas, *Reinforcement Learning and Optimal Control*; *Dynamic Programming and Optimal
+  Control* (Vols. I–II).
+
+- Sutton & Barto, *Reinforcement Learning: An Introduction*.
+- Åström & Murray, *Feedback Systems*.
+- Khalil, *Nonlinear Systems*.
+- Rawlings, Mayne & Diehl, *Model Predictive Control: Theory, Computation, and Design*.
+- Anderson & Moore, *Optimal Control: Linear Quadratic Methods*.
+- Lattimore & Szepesvári, *Bandit Algorithms*; Hazan, *Introduction to Online Convex
+  Optimization*.
+
+- Powell, *Reinforcement Learning and Stochastic Optimization: A Unified Framework*.
+
+A consolidated bibliography lives in `shared/bib/references.bib`.

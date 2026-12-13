@@ -1,0 +1,73 @@
+---
+title: 'Chapter 14: Function Approximation & Deep RL'
+subtitle: Lecture notes
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
+:::
+
+::: {.callout-note title="In this chapter" appearance="simple"}
+A table with one cell per state ends where interesting state spaces begin. Replacing the table by a parameterized function $Q_{\bm{\theta}}$ lets tabular RL scale --- and breaks its theory along a precise fault line. On-policy TD with linear features still converges, to a well-characterized projected fixed point ★. But combine *bootstrapping*, *off-policy data*, and *function approximation* --- each harmless alone --- and values can diverge deterministically: the *deadly triad*, exhibited by Baird's counterexample with no randomness to blame. Deep Q-networks are best understood as engineering against the triad: experience replay decorrelates and reuses data; target networks freeze the bootstrap target long enough for regression to be well-posed. The notebook builds all of it --- the convergence, the divergence, and a DQN on CartPole whose ablations show which stabilizer is load-bearing.
+:::
+
+# [14.1]{.header-section-number} From tables to parameters {#sec:ch14-parameters}
+
+Approximate $V_{\bm{\theta}}(s) \approx V^\pi(s)$ (or $Q_{\bm{\theta}}(s,a)$) with $\bm{\theta }\in {\mathbb{R}}^d$, $d \ll \left\lvert {\mathcal{S}} \right\rvert$. Two structural consequences:
+
+- **Generalization** --- an update at one state moves many: the point of the exercise (nearby states share value) and the hazard (updates *interfere*).
+
+- **A projection enters.** The Bellman backup ${\mathcal{T}}V_{\bm{\theta}}$ generally leaves the representable family; learning can only chase its *best representable approximation*. Fixed points, when they exist, solve a *projected* Bellman equation.
+
+# [14.2]{.header-section-number} Semi-gradient TD {#sec:ch14-semigradient}
+
+Mimic Chapter 13's tabular TD update with parameters: after $(s_t, c_t, s_{t+1})$, []{#eq:ch14-semigrad}$$\bm{\theta }\;\gets\; \bm{\theta }+ \alpha\,
+  \bigl[ \underbrace{c_t + \gamma V_{\bm{\theta}}(s_{t+1})}_{\text{target}} -
+  V_{\bm{\theta}}(s_t) \bigr]\, \nabla_{\bm{\theta}} V_{\bm{\theta}}(s_t) .
+ \tag{14.1}$$ "Semi" because the gradient is taken only through the *estimate*, not the target --- the target is treated as a constant even though it too depends on $\bm{\theta}$. This is not gradient descent on any fixed objective, which is exactly why its behavior needs its own theory (and why it can diverge). The honest alternatives --- full residual gradients --- minimize the wrong quantity (the Bellman *residual*, biased under stochastic transitions) and are slower; semi-gradient won in practice.
+
+::: {#thm:ch14-tsitsiklis .thm-block .thm-theorem}
+**Theorem 14.2.1** (Linear on-policy TD converges ★). For linear approximation $V_{\bm{\theta}} = \bm{\theta}^{\mathsf{T}}\bm{\phi}(s)$, data generated *on-policy* from an ergodic chain, and Robbins--Monro steps, semi-gradient TD(0) converges to the unique $\bm{\theta}^\star$ solving the projected Bellman equation $\bm{\Pi }{\mathcal{T}}^\pi V_{\bm{\theta}} = V_{\bm{\theta}}$ ($\bm{\Pi}$ = projection onto the feature span, weighted by the stationary distribution), and $$\left\lVert V_{\bm{\theta}^\star} - V^\pi \right\rVert_{\mu}
+  \;\le\; \frac{1}{\sqrt{1 - \gamma^2}}\,
+  \min_{\bm{\theta}} \left\lVert V_{\bm{\theta}} - V^\pi \right\rVert_{\mu} :$$ within a constant of the best the features allow (Tsitsiklis & Van Roy).
+:::
+
+The proof's engine is that *on-policy* sampling makes $\bm{\Pi }{\mathcal{T}}^\pi$ a contraction in the stationary-distribution norm --- the sampling distribution and the backup's geometry agree. Break that agreement and the contraction is gone:
+
+# [14.3]{.header-section-number} The deadly triad {#sec:ch14-triad}
+
+::: center
+*bootstrapping* + *off-policy data* + *function approximation*
+:::
+
+Any two are safe: tabular Q-learning (no approximation) converges; on-policy linear TD (no off-policy) converges; off-policy *Monte Carlo* regression (no bootstrap) is just supervised learning. All three together can diverge --- and not due to noise:
+
+#### Baird's counterexample ★.
+
+Seven states, linear features with $d = 8$ (an over-parameterized star), behavior policy visiting all states uniformly, target policy always jumping to the hub. Running *expected* semi-gradient TD --- a deterministic iteration, every expectation computed exactly --- the parameter vector grows without bound; the spectral radius of the update's linear map exceeds one. The mismatch between the sampling distribution (uniform, from the behavior policy) and the target policy's backup geometry makes the projected operator an *expansion*. The notebook reproduces the blow-up in a dozen lines.
+
+The triad is a diagnosis, not a death sentence: gradient-TD methods (GTD/TDC) restore convergence at some cost ★, emphatic TD reweights to fix the geometry ★ --- and the deep-RL mainstream instead *engineers the failure modes down*, as follows.
+
+# [14.4]{.header-section-number} DQN: engineering against the triad {#sec:ch14-dqn}
+
+Q-learning with a neural $Q_{\bm{\theta}}$, made trainable by two ideas (Mnih et al. 2015):
+
+- **Experience replay.** Store transitions in a buffer; train on random minibatches. Consecutive environment steps are strongly correlated --- SGD assumes otherwise (*Optimization Methods*, Ch. 11); replay decorrelates, and reuses each interaction many times (sample efficiency). It also makes the data distribution *more* off-policy --- the triad's second ingredient --- which the next device counteracts.
+
+- **Target network.** Compute bootstrap targets $c + \gamma\min_{a'} Q_{\bm{\theta}^-}(s', a')$ with a *frozen copy* $\bm{\theta}^-$, refreshed every $N$ steps. Between refreshes the learner solves a *fixed* regression problem --- no chasing its own tail; the moving-target feedback loop that amplifies errors (and underlies Baird-style expansion) is opened up.
+
+Plus the small print that matters in practice: Huber (smooth-$\ell_1$) loss against outlier targets; $\varepsilon$-greedy behavior with a decay schedule (Chapter 12's exploration floor); gradient clipping; and evaluation by *return curves across seeds*, never by the loss (which is non-stationary and largely uninformative).
+
+#### What the ablation actually shows.
+
+On CartPole (the notebook, 3 seeds each): removing the target network collapses learning outright (best 20-episode average $\sim 25$ vs. $\sim 200+$ with it) --- it is the load-bearing stabilizer. Removing replay (training on the most recent transitions) barely hurts *at this scale* --- a deliberately honest data point: replay's decorrelation/reuse benefits grow with task horizon, network size, and data cost, and CartPole is too small to show them. Folklore deserves error bars.
+
+#### The catalogue.
+
+Double DQN decouples argmax-selection from evaluation, fixing the maximization bias quantified in Problem Set 13; dueling networks split $V(s)$ from advantages $A(s, a)$, helping when most actions are irrelevant; prioritized replay samples high-TD-error transitions more often (importance-weighted to stay unbiased). Each is a one-line idea on top of the same skeleton.
+
+# [14.5]{.header-section-number} What to take forward {#sec:ch14-forward}
+
+Value-based deep RL is powerful and temperamental: convergence is an empirical property to be *monitored* (return curves, seed spread, value inflation), not a theorem to be assumed. Two escapes from the triad organize the next two chapters: optimize the *policy* directly by stochastic gradient --- no bootstrap in the objective at all (Chapter 15); or learn a *model* and plan through it, putting approximation where supervision is honest (Chapter 16).
