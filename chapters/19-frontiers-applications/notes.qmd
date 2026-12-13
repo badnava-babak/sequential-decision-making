@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 The course closes twice over. First, frontiers: four directions where the assumptions we have leaned on give way --- learning from *logged* data with no interaction (offline RL), constraints that must hold *during* learning (safe RL and constrained MDPs), objectives that must be *inferred* rather than given (imitation and inverse RL), and a stock-taking of what learning-for-control can and cannot yet promise. Second, applications: three capstones that assemble the toolkit end-to-end --- a torque-starved swing-up that structure solves where optimization struggled, the course's running inventory example bookended by Q-learning rediscovering the DP optimum from samples, and optimal trade execution as a dynamic program that matches its famous closed form to machine precision. Each capstone names the chapters it uses; the final project asks you to do the same for a problem of your own.
 :::
 

@@ -10,3 +10,6 @@
 .thm-example, .thm-remark { border-left-color: var(--bs-secondary); background: rgba(var(--bs-secondary-rgb), 0.05); }
 .thm-block > p:last-child { margin-bottom: 0; }
 .proof { padding-left: 1rem; border-left: 2px dotted var(--bs-border-color); }
+/* TikZ figures are drawn for white paper; keep them readable in dark mode too. */
+.course-figure img { background: #fff; padding: 6px; border-radius: 6px; max-width: 100%; }
+.course-listing > p:first-child { margin-bottom: 0.3rem; }

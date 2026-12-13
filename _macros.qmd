@@ -1,5 +1,7 @@
 ::: {.hidden}
 $$
 \newcommand{\bm}[1]{\boldsymbol{#1}}
+\newenvironment{psmallmatrix}{\left(\begin{smallmatrix}}{\end{smallmatrix}\right)}
+\newenvironment{bsmallmatrix}{\left[\begin{smallmatrix}}{\end{smallmatrix}\right]}
 $$
 :::

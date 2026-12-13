@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 Every guarantee in Chapters 5--10 was conditional on the model; this chapter makes the condition itself the object of design. Three postures toward an unknown plant: design for a *set* of models and accept the worst case (robust control); estimate the model *while* controlling it (adaptive control); or spend data up front to learn the model, then design (system identification). Each has a clean core we develop --- the small-gain theorem and an $H_\infty$ overview; MRAC with its Lyapunov proof; least-squares identification with its feedback traps --- and each has a price: conservatism, transients and excitation requirements, and experiment cost, respectively. This is the course's hinge: Semester II asks the same three questions with data-driven tools, and the handoff --- what control theory already knows about learning to control --- is made explicit.
 :::
 

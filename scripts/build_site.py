@@ -18,6 +18,7 @@ Then run `quarto render` (or `quarto publish gh-pages`).
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -29,17 +30,20 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 FILTER = ROOT / "scripts" / "latex-to-quarto.lua"
-REPO = "badnava-babak/sequential-decision-making"
-SITE_URL = "https://badnava-babak.github.io/sequential-decision-making/"
-SEMESTER_I = range(1, 12)  # chapters 1-11; 12-19 are Semester II
+# Course-specific settings live in site.yml at the repo root (see README).
+CFG = yaml.safe_load((ROOT / "site.yml").read_text())
+REPO = CFG["repo"]
+_owner, _name = REPO.split("/")
+SITE_URL = f"https://{_owner}.github.io/{_name}/"
+SEMESTER_I = range(CFG["semester_i"][0], CFG["semester_i"][1] + 1)
 
 THEOREM_ENVS = "theorem|lemma|proposition|corollary|definition|example|remark"
 EXTRA_MACROS = r"""
 \newcommand{\adv}{★}
 \newcommand{\advnote}[1]{★ \emph{Advanced:} #1}
 """
-# Packages the notebooks import that Colab does not preinstall.
-COLAB_MISSING = {"control": "control", "gymnasium": "gymnasium"}
+# Packages the notebooks import that Colab does not preinstall (module -> pip name).
+COLAB_MISSING = CFG.get("colab_missing") or {}
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -93,9 +97,11 @@ class Course:
             readme = (d / "README.md").read_text()
             title = clean_title(re.search(r"\\title\{Chapter \d+ — (.*)\}",
                                           (d / "notes/notes.tex").read_text()).group(1))
-            versions = re.search(r"\*\*Course version\(s\):\*\*\s*(.*)", readme).group(1)
+            # The versions line may wrap; read up to the blank line, drop markdown emphasis.
+            versions = re.search(r"\*\*Course version\(s\):\*\*\s*(.*?)\n\s*\n", readme, re.S).group(1)
+            versions = re.sub(r"\s+", " ", versions.replace("*", "")).strip()
             self.chapters.append(dict(num=num, slug=d.name, dir=d, title=title,
-                                      readme=readme, versions=versions.strip()))
+                                      readme=readme, versions=versions))
         self.slugs = {str(c["num"]): c["slug"] for c in self.chapters}
 
     def labels(self) -> dict:
@@ -103,7 +109,8 @@ class Course:
         aux = (self.path / "build/all-notes.aux").read_text()
         out = {}
         for m in re.finditer(r"\\newlabel\{([^}@]+)\}\{\{([^}]*)\}", aux):
-            ch = re.search(r"ch(\d+)-", m.group(1))
+            # chapter from a chN- label prefix, else from the number itself (5.2.1 -> 5)
+            ch = re.search(r"ch(\d+)-", m.group(1)) or re.match(r"(\d+)\.", m.group(2))
             out[m.group(1)] = {"num": m.group(2), "chapter": int(ch.group(1)) if ch else None}
         return out
 
@@ -148,11 +155,42 @@ def prepare_problems(tex: str) -> str:
     return re.sub(r"\\begin\{enumerate\}\[[^\]]*\]", r"\\begin{enumerate}", tex)
 
 
+# ----------------------------------------------------------------------------- figures
+TIKZ_DOC = r"""\documentclass[border=6pt]{standalone}
+\usepackage{preamble}
+\input{optmacros}
+\begin{document}
+%s
+\end{document}
+"""
+
+
+def render_tikz(course, tex: str, out: Path) -> str:
+    """Compile each tikzpicture to fig/tikz-<k>.svg and include the SVG in its place."""
+    pictures = list(re.finditer(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", tex, re.S))
+    if not pictures:
+        return tex
+    (out / "fig").mkdir(exist_ok=True)
+    env = {**os.environ, "TEXINPUTS": f"{course.path / 'shared/latex'}//:"}
+    for k, m in enumerate(pictures, 1):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "fig.tex").write_text(TIKZ_DOC % m.group(0))
+            res = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "fig.tex"],
+                                 cwd=tmp, env=env, capture_output=True, text=True, errors="replace")
+            if res.returncode != 0:
+                sys.exit(f"tikz figure {k} failed in {out.name}:\n{res.stdout[-2000:]}")
+            subprocess.run(["pdftocairo", "-svg", "fig.pdf", str(out / "fig" / f"tikz-{k}.svg")],
+                           cwd=tmp, check=True)
+    for k, m in reversed(list(enumerate(pictures, 1))):
+        tex = tex[:m.start()] + f"\\includegraphics{{fig/tikz-{k}.svg}}" + tex[m.end():]
+    return tex
+
+
 # ----------------------------------------------------------------------------- pages
 def build_notes(course, ch, out, labels_file):
     meta = {"labels-file": labels_file, "chapter": ch["num"], "page": "notes"}
-    body = pandoc(mark_theorem_titles((ch["dir"] / "notes/body.tex").read_text()),
-                  course.macros, meta)
+    tex = render_tikz(course, (ch["dir"] / "notes/body.tex").read_text(), out)
+    body = pandoc(mark_theorem_titles(tex), course.macros, meta)
     (out / "notes.qmd").write_text(
         front_matter(title=f"Chapter {ch['num']}: {ch['title']}", subtitle="Lecture notes")
         + MACROS_INCLUDE + '::: {.callout-tip appearance="minimal"}\n★ marks advanced material that can be '
@@ -280,15 +318,19 @@ def build_home(course):
     sem1 = [c for c in course.chapters if c["num"] in SEMESTER_I]
     sem2 = [c for c in course.chapters if c["num"] not in SEMESTER_I]
     page = (ROOT / "scripts/home-intro.md").read_text()
+    if CFG.get("companion"):
+        c = CFG["companion"]
+        page += (f"\n::: {{.callout-tip appearance=\"simple\"}}\n**Companion course:** "
+                 f"[{c['title']}]({c['url']}). {c['blurb']}\n:::\n")
     page += ("\n## Chapters\n\nEach chapter has **lecture notes**, **slides**, a worked "
              "**Jupyter notebook**, and a **problem set**. ★ marks advanced or optional chapters; "
              "the *short* (6–8 week) track uses the chapters tagged `short`.\n\n"
-             "### Semester I: Model-based sequential decision making\n\n" + table(sem1)
-             + "\n### Semester II: Learning-based sequential decision making\n\n" + table(sem2)
+             f"### Semester I: {CFG['semester_titles'][0]}\n\n" + table(sem1)
+             + f"\n### Semester II: {CFG['semester_titles'][1]}\n\n" + table(sem2)
              + "\n**Complete notes:** all chapters as one book, [PDF](pdf/all-notes.pdf).\n")
     (ROOT / "index.qmd").write_text(front_matter(
-        title="Sequential Decision Making",
-        subtitle="Optimization, Control, and Reinforcement Learning", toc=False) + page)
+        title=CFG["title"], **({"subtitle": CFG["subtitle"]} if CFG.get("subtitle") else {}),
+        toc=False) + page)
 
 
 def build_config(course, pages):
@@ -307,7 +349,7 @@ def build_config(course, pages):
         "project": {"type": "website", "output-dir": "_site",
                     "resources": ["chapters/*/pdf/*.pdf", "pdf/*.pdf"]},
         "website": {
-            "title": "Sequential Decision Making",
+            "title": CFG["title"],
             "site-url": SITE_URL,
             "repo-url": f"https://github.com/{REPO}",
             "repo-actions": ["issue"],

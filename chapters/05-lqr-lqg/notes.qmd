@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 For linear dynamics and quadratic costs, dynamic programming stops being a curse and becomes a closed-form theory: the value function stays quadratic, backward induction collapses to a matrix recursion --- the *Riccati equation* --- and the optimal policy is linear state feedback, computable exactly in dimension a million. This chapter derives the linear-quadratic regulator from Chapter 3's DP, extends it to infinite horizon and to additive noise (where *certainty equivalence* holds), introduces the Kalman filter as the estimation twin of LQR, and joins them into the LQG controller through the *separation principle*. LQR is the exactly-solvable core of control --- the benchmark against which every approximate and learned controller in this course is measured.
 :::
 

@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 Semester II begins where Semester I's central assumption ends: the model is unknown, and --- unlike system identification's offline experiments --- every probe costs real reward. Reinforcement learning is dynamic programming with *sampled* backups; before building that machinery (Chapter 13), this chapter isolates the genuinely new ingredient, *exploration*, in the cleanest arena that exhibits it: the multi-armed bandit, an MDP with a single state. We define *regret* --- the field's yardstick --- show that greedy strategies pay linear regret, and develop the two great exploration principles with their theory: *optimism in the face of uncertainty* (UCB1, with its $O(\log T)$ analysis) and *posterior sampling* (Thompson). Chapter 11's persistent excitation was this trade-off before it had a yardstick; Chapters 17--18 will replay it against adversaries.
 :::
 

@@ -20,6 +20,10 @@ uncertainty**. It builds one unifying formalism (state, dynamics, cost/reward, a
 Domains: robotics and control, operations, finance. Tooling: **Python, CVXPY,
 python-control, Gymnasium, PyTorch**.
 
+::: {.callout-tip appearance="simple"}
+**Companion course:** [Optimization Methods and Their Applications](https://badnava-babak.github.io/optimization-methods/). The prerequisite course on convex modeling, duality, and optimization algorithms.
+:::
+
 ## Chapters
 
 Each chapter has **lecture notes**, **slides**, a worked **Jupyter notebook**, and a **problem set**. ★ marks advanced or optional chapters; the *short* (6–8 week) track uses the chapters tagged `short`.

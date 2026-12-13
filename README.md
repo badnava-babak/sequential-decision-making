@@ -26,6 +26,9 @@ quarto render && python3 scripts/check_site.py                       # build + l
 quarto publish gh-pages                                              # deploy
 ```
 
+Course-specific settings (repo, title, semester split, Colab installs, companion-course link)
+live in `site.yml`; the scripts are shared with the sister course site and kept identical.
+
 Options: `--chapters 3,5` (only those chapters), `--no-pdf`, `--no-book`. Requires
 [Quarto](https://quarto.org) (it bundles pandoc), `latexmk`, and Python with PyYAML.
 

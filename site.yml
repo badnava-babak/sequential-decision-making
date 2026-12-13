@@ -1,0 +1,15 @@
+# Course-specific settings for scripts/build_site.py.
+repo: badnava-babak/sequential-decision-making
+title: Sequential Decision Making
+subtitle: Optimization, Control, and Reinforcement Learning
+semester_i: [1, 11]          # first and last chapter of Semester I; the rest are Semester II
+semester_titles:
+  - Model-based sequential decision making
+  - Learning-based sequential decision making
+colab_missing:               # notebook imports Colab lacks (module: pip package)
+  control: control
+  gymnasium: gymnasium
+companion:
+  title: Optimization Methods and Their Applications
+  url: https://badnava-babak.github.io/optimization-methods/
+  blurb: The prerequisite course on convex modeling, duality, and optimization algorithms.

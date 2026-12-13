@@ -23,7 +23,7 @@ local ENV_NAME = {
 
 local LABELS, SLUGS = {}, {}
 local CHAPTER, PAGE, ALPHA_LISTS = nil, "notes", false
-local sec, subsec, thm, eqn = 0, 0, 0, 0
+local sec, subsec, thm, eqn, fig, lst = 0, 0, 0, 0, 0, 0
 
 local function read_json(path)
   local f = assert(io.open(path, "r"), "cannot open " .. path)
@@ -193,12 +193,37 @@ local pass1 = {
     end
     if cls == "chapterabstract" then
       return pandoc.Div(div.content,
-        pandoc.Attr("", {"callout-note"}, {title = "In this chapter", appearance = "simple"}))
+        pandoc.Attr("", {"callout-note"}, {{"title", "In this chapter"}, {"appearance", "simple"}}))
     end
   end,
 
   Math = function(m)
     if m.mathtype == "DisplayMath" then return number_math(m.text) end
+  end,
+
+  -- Figures and listings are numbered per chapter (C.n), like the report class.
+  Figure = function(f)
+    fig = fig + 1
+    local num = ("%d.%d"):format(CHAPTER, fig)
+    local label = f.identifier
+    if label ~= "" then check(label, num) end
+    local cap = f.caption.long[1]
+    if cap then cap.content:insert(1, pandoc.Space()); cap.content:insert(1, pandoc.Strong("Figure " .. num .. ":")) end
+    f.identifier = ""
+    -- false: do not descend into the result, or this Figure would be visited again
+    return pandoc.Div({f}, pandoc.Attr(label, {"course-figure"})), false
+  end,
+
+  CodeBlock = function(cb)
+    local caption = cb.attributes.caption
+    if not caption then return nil end
+    lst = lst + 1
+    local num = ("%d.%d"):format(CHAPTER, lst)
+    local label = cb.attributes.label or cb.identifier
+    if label ~= "" then check(label, num) end
+    local code = pandoc.CodeBlock(cb.text, pandoc.Attr("", {"python"}))
+    local cap = pandoc.Para({ pandoc.Strong("Listing " .. num .. ":"), pandoc.Space(), pandoc.Str(caption) })
+    return pandoc.Div({cap, code}, pandoc.Attr(label, {"course-listing"})), false
   end,
 
   OrderedList = function(ol)
@@ -218,10 +243,35 @@ local function href(label)
   return "../" .. SLUGS[("%d"):format(info.chapter)] .. "/notes.qmd#" .. label
 end
 
+-- \cref names the target from its label prefix (cleveref, capitalize + noabbrev).
+local CREF_NAME = {
+  thm = "Theorem", lem = "Lemma", prop = "Proposition", cor = "Corollary",
+  def = "Definition", ex = "Example", rem = "Remark", eq = "Equation",
+  sec = "Section", fig = "Figure", lst = "Listing", tab = "Table",
+}
+
+local function cref(refs)
+  local out, i = pandoc.Inlines{}, 0
+  local list = {}
+  for r in refs:gmatch("[^,%s]+") do table.insert(list, r) end
+  for _, r in ipairs(list) do
+    i = i + 1
+    local num = LABELS[r] and LABELS[r].num or error("reference to unknown label: " .. r)
+    local name = CREF_NAME[r:match("^(%a+):")] or error("no cref name for label " .. r)
+    if i > 1 then
+      out:insert(pandoc.Str(i == #list and " and " or ", "))
+    end
+    local text = name .. "\u{a0}" .. ((name == "Equation") and ("(" .. num .. ")") or num)
+    out:insert(pandoc.Link(text, href(r)))
+  end
+  return out
+end
+
 local pass2 = {
   Link = function(link)
     local rtype, ref = link.attributes["reference-type"], link.attributes["reference"]
     if not rtype or not ref then return nil end
+    if rtype:match("^ref%+") then return cref(ref) end   -- \\cref / \\Cref
     local num = LABELS[ref] and LABELS[ref].num or error("reference to unknown label: " .. ref)
     local text = (rtype == "eqref") and ("(" .. num .. ")") or num
     return pandoc.Link(text, href(ref))

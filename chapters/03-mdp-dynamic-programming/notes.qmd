@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 This is the root chapter. The Markov decision process gives Definition [1.2.1](../01-introduction/notes.qmd#def:ch1-sdp) its standard mathematical form, and *dynamic programming* --- Bellman's principle that a long problem decomposes into a one-step problem plus a shorter problem --- gives the universal solution principle. We derive the Bellman expectation and optimality equations, solve finite-horizon problems by backward induction, and solve infinite-horizon discounted problems by value iteration and policy iteration, with convergence guaranteed by the contraction theory of Chapter 2. Everything that follows in this course --- LQR, MPC, Q-learning, policy gradients, online control --- is a way of solving, approximating, or learning the objects defined here.
 :::
 

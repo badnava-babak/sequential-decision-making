@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 Value-based methods learn "how good is everything" and act greedily; policy-gradient methods skip the intermediary --- parameterize the policy itself and ascend its expected return by stochastic gradient. The objective contains no Bellman bootstrap, so the deadly triad dissolves; the new bill is *variance*, and the chapter is organized around paying it down: the score-function estimator and REINFORCE; the policy-gradient theorem ★; baselines (provably free of bias, with the variance-optimal choice derived and then *measured* --- the notebook's variance-vs-baseline curve is a parabola bottoming exactly at the theory value); critics and advantage estimation; and trust regions --- natural gradient, TRPO ★, and the clipped surrogate that made PPO the default deep-RL algorithm. Chapter 11's dither was a policy gradient avant la lettre; here it gets its calculus.
 :::
 

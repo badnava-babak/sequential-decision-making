@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 Linearize-and-LQR is the right first move and often the last; this chapter is about the problems where it is not --- large operating envelopes, hard nonlinearities, model uncertainty that a linear design quietly mishandles. The organizing question, inherited from Chapter 8, is *where does the Lyapunov function come from?* Four constructive answers: pick $V$ and choose the input to make it decrease (control-Lyapunov functions); cancel the nonlinearity exactly and let linear tools finish (feedback linearization); force the state onto a stable manifold in finite time and keep it there against bounded uncertainty (sliding mode); or build $V$ recursively through a cascade (backstepping). Input-to-state stability supplies the vocabulary for "stable, under disturbances." Everything is demonstrated on the pendulum, where exact cancellation tracks a large swing $\sim 50\times$ more accurately than a linearized design, and sliding mode shrugs off a $20\%$ mass error that leaves LQR limit-cycling.
 :::
 

@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 Dynamic programming, taken to continuous time. The Bellman recursion of Chapter 3 becomes a partial differential equation --- Hamilton--Jacobi--Bellman --- and its characteristics are governed by Pontryagin's maximum principle, which converts an optimal control problem into a two-point boundary value problem. We begin where the subject historically began, with the calculus of variations, then derive HJB from the principle of optimality and state PMP, identifying the costate as the gradient of the value function. A linear-quadratic example is solved by all three routes --- variational/PMP, HJB, and discretized DP --- and the three answers coincide. The message: *one problem, three formalisms*, each with its own computational personality.
 :::
 
