@@ -11,43 +11,42 @@ about:
       href: https://github.com/badnava-babak
 ---
 
-<!-- TODO: replace every [PLACEHOLDER] before publishing. -->
-
 ## Babak Badnava
 
-[PLACEHOLDER: current role and organization]
+**AI Research Scientist** · Ph.D. in Computer Science
 
-[PLACEHOLDER: 3–5 sentence bio, covering research area, background in optimization, control,
-or reinforcement learning, and relevant industry or teaching experience.]
+I build AI systems for computationally intensive problems at the intersection of machine
+learning, optimization, and high-performance computing, with a focus on turning research ideas
+into scalable, reliable software.
 
-### Education
+I work on machine learning systems, reinforcement learning, optimization, and scientific
+computing, where performance, scalability, and algorithmic design all matter. My background is
+in developing GPU-accelerated and distributed systems for simulation-driven machine learning
+and decision-making under uncertainty. I've worked across scientific computing, distributed
+systems, and large-scale simulation environments, focusing on the integration of algorithm
+design and efficient systems implementation.
 
-- [PLACEHOLDER: degree, field, institution, year]
-- [PLACEHOLDER: degree, field, institution, year]
+### Interests
 
-### Work with me
+- Machine learning systems
+- Reinforcement learning
+- Optimization and decision intelligence
+- High-performance computing (GPU and distributed clusters)
+- Scientific computing and simulation
+- Distributed AI infrastructure
 
-I'm open to:
+### Get in touch
 
-- **Workshops and training** on optimal control, MPC, and reinforcement learning for engineering
-  teams. [PLACEHOLDER: keep, edit, or remove]
-- **Course adoption**: instructors who want to teach from this material, including access to
-  solution keys. [PLACEHOLDER: keep, edit, or remove]
-- **Commercial licensing** of the course content. [PLACEHOLDER: keep, edit, or remove]
-
-The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/badnava/).
+I'm happy to hear from instructors who want to teach from this material, from teams
+interested in training or collaboration, and from anyone interested in commercial use of the
+content. The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/badnava/).
 
 ## About this course
-
-[PLACEHOLDER: why you wrote this course and who it is for.]
 
 *Sequential Decision Making* develops one formalism (state, dynamics, cost, and the Bellman
 equation) through four lenses: optimal control, control theory, reinforcement learning, and
 online learning. Every chapter has lecture notes, slides, a worked Jupyter notebook, and a
 problem set.
-
-[PLACEHOLDER, optional: a note on how the material was made, e.g. whether AI tools assisted in
-drafting it.]
 
 ## How to cite
 
