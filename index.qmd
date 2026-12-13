@@ -1,0 +1,63 @@
+---
+title: "Sequential Decision Making"
+subtitle: "Optimization, Control, and Reinforcement Learning"
+toc: false
+---
+
+::: {.callout-warning appearance="simple"}
+**Preview site.** Only **Chapter 5** is published here, as a demo of the course website. The
+other chapters are listed for orientation.
+:::
+
+A rigorous, application-driven course on **making decisions over time under dynamics and
+uncertainty**. It builds one unifying formalism (state, dynamics, cost/reward, and the
+**Bellman equation**) and develops four complementary lenses on that single problem:
+
+- **A. Optimal control**: plan by optimization when the model is known (Pontryagin,
+  LQR/LQG, MPC, trajectory optimization).
+- **B. Control theory**: the feedback view (stability, estimation and filtering, nonlinear,
+  robust and adaptive control).
+- **C. Reinforcement learning**: learn from data when the model is unknown (bandits, tabular
+  and deep value methods, policy gradients, model-based RL).
+- **D. Online learning and no-regret control**: the adversarial view that ties the others
+  together.
+
+Domains: robotics and control, operations, finance. Tooling: **Python, CVXPY,
+python-control, Gymnasium, PyTorch**.
+
+## Chapters
+
+Each chapter has **lecture notes**, **slides**, a worked **Jupyter notebook**, and a **problem
+set**. ★ marks advanced or optional chapters.
+
+**Semester I: Model-based sequential decision making**
+
+| # | Chapter | |
+|---|---------|---|
+| 1 | Introduction & the Sequential Decision Problem | *coming soon* |
+| 2 | Mathematical Background ★ | *coming soon* |
+| 3 | MDPs & Dynamic Programming | *coming soon* |
+| 4 | Deterministic Optimal Control | *coming soon* |
+| 5 | **[LQR & LQG](chapters/05-lqr-lqg/index.qmd)** | **available** |
+| 6 | Model Predictive Control | *coming soon* |
+| 7 | Trajectory Optimization | *coming soon* |
+| 8 | Feedback Control & Stability | *coming soon* |
+| 9 | State Estimation & Filtering | *coming soon* |
+| 10 | Nonlinear Control ★ | *coming soon* |
+| 11 | Robust & Adaptive Control ★ | *coming soon* |
+
+**Semester II: Learning-based sequential decision making**
+
+| # | Chapter | |
+|---|---------|---|
+| 12 | RL Foundations & Exploration | *coming soon* |
+| 13 | Model-Free Prediction & Control (Tabular) | *coming soon* |
+| 14 | Function Approximation & Deep RL | *coming soon* |
+| 15 | Policy Gradient & Actor–Critic | *coming soon* |
+| 16 | Model-Based RL & Planning | *coming soon* |
+| 17 | Online Convex Optimization & Regret | *coming soon* |
+| 18 | Online Control & Learning for Control ★ | *coming soon* |
+| 19 | Frontiers & Applications | *coming soon* |
+
+**Prerequisite:** *Optimization Methods and Their Applications* (convex modeling, duality/KKT,
+first-order methods).

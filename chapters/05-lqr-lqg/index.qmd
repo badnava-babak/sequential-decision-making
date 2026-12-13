@@ -1,0 +1,66 @@
+---
+title: "Chapter 5: LQR & LQG"
+subtitle: "Where dynamic programming and control theory meet"
+---
+
+{{< include /_macros.qmd >}}
+
+::: {.grid}
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-journal-text"></i> Lecture notes](notes.qmd){.btn .btn-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-code-square"></i> Example notebook](05_lqr_lqg.ipynb){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-pencil-square"></i> Problem set](problems.qmd){.btn .btn-outline-primary .w-100}
+:::
+::: {.g-col-12 .g-col-md-3}
+[<i class="bi bi-easel"></i> Slides (PDF)](pdf/slides.pdf){.btn .btn-outline-secondary .w-100}
+:::
+:::
+
+## Summary
+
+The crown jewel where dynamic programming and control theory meet. For linear dynamics and
+quadratic costs, Chapter 3's backward induction collapses to a matrix recursion, the
+**Riccati equation**, and the optimal policy is **linear state feedback** $u = -K_t x$,
+computable exactly in any dimension. We derive the finite-horizon recursion from DP, pass to
+the infinite horizon (algebraic Riccati equation, stabilizing gains ★), show that additive
+noise leaves the gain unchanged (**certainty equivalence**), state the **Kalman filter** as the
+estimation twin, and combine them into **LQG** via the **separation principle**. LQR is the
+benchmark that every learning method of Semester II is measured against.
+
+## Learning objectives
+
+After this chapter, students can:
+
+1. Derive the finite-horizon **Riccati recursion** from backward induction ★ and implement it.
+2. Solve the infinite-horizon problem via the **algebraic Riccati equation**, state the
+   stabilizability/detectability conditions ★, and verify closed-loop stability.
+3. Explain and use **certainty equivalence** for additive-noise LQR.
+4. Implement the **Kalman filter** recursion and relate it to the Riccati equation by duality.
+5. Assemble and simulate an **LQG** controller (estimator + regulator) and state precisely
+   what the **separation principle** does and does not guarantee.
+6. Tune $Q, R$ weights and predict the qualitative effect on gains, poles, and transients.
+
+## Prerequisites
+
+- Ch. 2 (linear systems, stability), Ch. 3 (backward induction), Ch. 4 (Riccati ODE preview).
+- Linear algebra: positive (semi)definite matrices, Schur complements
+  (*Optimization Methods* Ch. 2–3).
+
+## Downloads
+
+| Material | Format |
+|---|---|
+| Lecture notes | [PDF](pdf/notes.pdf) |
+| Slides | [PDF](pdf/slides.pdf) |
+| Problem set | [PDF](pdf/pset.pdf) |
+| Example notebook | [.ipynb](05_lqr_lqg.ipynb){download="05_lqr_lqg.ipynb"} · [Open in Colab](https://colab.research.google.com/github/badnava-babak/sdm-site-demo/blob/main/chapters/05-lqr-lqg/05_lqr_lqg.ipynb) |
+
+## Reading
+
+- Bertsekas, *Dynamic Programming and Optimal Control*, Vol. I, Ch. 4.
+- Anderson & Moore, *Optimal Control: Linear Quadratic Methods*, Ch. 2–3, 5.
+- Åström & Murray, *Feedback Systems*, Ch. 7–8.

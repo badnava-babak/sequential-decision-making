@@ -1,0 +1,135 @@
+---
+title: "Chapter 5: LQR & LQG"
+subtitle: "Lecture notes"
+number-sections: true
+---
+{{< include /_macros.qmd >}}
+
+::: {.callout-tip appearance="minimal"}
+★ marks advanced material that can be skipped on a first reading.
+:::
+
+::: {.callout-note appearance="simple" title="In this chapter"}
+For linear dynamics and quadratic costs, dynamic programming stops being a curse and becomes a closed-form theory: the value function stays quadratic, backward induction collapses to a matrix recursion --- the *Riccati equation* --- and the optimal policy is linear state feedback, computable exactly in dimension a million. This chapter derives the linear-quadratic regulator from Chapter 3's DP, extends it to infinite horizon and to additive noise (where *certainty equivalence* holds), introduces the Kalman filter as the estimation twin of LQR, and joins them into the LQG controller through the *separation principle*. LQR is the exactly-solvable core of control --- the benchmark against which every approximate and learned controller in this course is measured.
+:::
+
+# The LQR problem {#sec-ch5-lqr}
+
+::: {#def-ch5-lqr}
+## Finite-horizon LQR
+
+Given linear dynamics and quadratic costs, $$\mathop{\mathrm{minimize}}_{\bm{u}_0, \dots, \bm{u}_{H-1}}\
+  \sum_{t=0}^{H-1} \bigl( \bm{x}_t^{\mathsf{T}}\bm{Q}\, \bm{x}_t + \bm{u}_t^{\mathsf{T}}\bm{R}\, \bm{u}_t
+  \bigr) + \bm{x}_H^{\mathsf{T}}\bm{Q}_f\, \bm{x}_H
+  \qquad \text{subject to}\quad\ \bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t,$$ with $\bm{Q}, \bm{Q}_f \succeq 0$ and $\bm{R} \succ 0$.
+:::
+
+This is Chapter 3's finite-horizon problem with continuous state, continuous action, no noise --- and a special structure: the dynamics are linear, the costs convex quadratics (*Optimization Methods*, Ch. 4). Regulation problems --- hold a system at an operating point --- land here after linearizing about that point and penalizing deviations.
+
+# Backward induction becomes the Riccati recursion {#sec-ch5-riccati}
+
+Run Chapter 3's backward induction and watch the quadratic form persist.
+
+::: {#thm-ch5-riccati}
+## Riccati recursion ★
+
+The optimal cost-to-go is quadratic, $J_t(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{P}_t\, \bm{x}$, where $\bm{P}_H= \bm{Q}_f$ and, backward for $t = H- 1, \dots, 0$, $$
+\bm{P}_t \;=\; \bm{Q} + \bm{A}^{\mathsf{T}}\bm{P}_{t+1} \bm{A}
+  - \bm{A}^{\mathsf{T}}\bm{P}_{t+1} \bm{B}\,
+  \bigl( \bm{R} + \bm{B}^{\mathsf{T}}\bm{P}_{t+1} \bm{B} \bigr)^{-1}
+  \bm{B}^{\mathsf{T}}\bm{P}_{t+1} \bm{A} ,
+$$ {#eq-ch5-riccati} and the optimal policy is *linear time-varying state feedback* $$
+\bm{u}_t^\star = -\bm{K}_t \bm{x}_t,
+  \qquad
+  \bm{K}_t = \bigl( \bm{R} + \bm{B}^{\mathsf{T}}\bm{P}_{t+1} \bm{B} \bigr)^{-1} \bm{B}^{\mathsf{T}}\bm{P}_{t+1}
+  \bm{A} .
+$$ {#eq-ch5-gain}
+:::
+
+::: proof
+★ Induction backward from $J_H(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{Q}_f \bm{x}$. Assume $J_{t+1}(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{P}_{t+1} \bm{x}$ with $\bm{P}_{t+1} \succeq 0$. The backup is $$J_t(\bm{x}) = \min_{\bm{u}} \Bigl[ \bm{x}^{\mathsf{T}}\bm{Q} \bm{x} + \bm{u}^{\mathsf{T}}\bm{R} \bm{u} +
+  (\bm{A} \bm{x} + \bm{B} \bm{u})^{\mathsf{T}}\bm{P}_{t+1} (\bm{A} \bm{x} + \bm{B} \bm{u}) \Bigr],$$ a strictly convex quadratic in $\bm{u}$ (since $\bm{R} \succ 0$). Setting the gradient to zero: $2(\bm{R} + \bm{B}^{\mathsf{T}}\bm{P}_{t+1} \bm{B})\bm{u} + 2 \bm{B}^{\mathsf{T}}\bm{P}_{t+1} \bm{A} \bm{x}
+= 0$, giving @eq-ch5-gain. Substituting back and collecting the quadratic form in $\bm{x}$ gives @eq-ch5-riccati; $\bm{P}_t \succeq 0$ because $J_t$ is a minimum of nonnegative quantities. No approximation anywhere: for LQ problems, DP is exact linear algebra.
+:::
+
+Two structural readings of @eq-ch5-riccati worth internalizing:
+
+- It is *completion of squares*: cost now, plus cost-to-go after the optimal move; the subtracted term is exactly the value of acting optimally rather than not acting.
+
+- It is the matrix version of Chapter 4's scalar Riccati ODE $-\dot p = q - p^2$ (set $\bm{A} \approx \bm{I} + \eta \bm{A}_c$, step $\eta \to 0$), and the same object CVXPY would meet if you wrote Definition [-@def-ch5-lqr] as one big QP --- the Riccati recursion *is* that QP's block-tridiagonal structure being eliminated stage by stage.
+
+# Infinite horizon: the algebraic Riccati equation {#sec-ch5-are}
+
+Let $H\to \infty$ (discounting optional; classical control sets $\gamma= 1$ and relies on stability for finiteness). If the recursion @eq-ch5-riccati converges, its limit satisfies the *discrete algebraic Riccati equation* (DARE) --- the fixed-point equation obtained by dropping the time indices: $$
+\bm{P} = \bm{Q} + \bm{A}^{\mathsf{T}}\bm{P} \bm{A} - \bm{A}^{\mathsf{T}}\bm{P} \bm{B}
+  (\bm{R} + \bm{B}^{\mathsf{T}}\bm{P} \bm{B})^{-1} \bm{B}^{\mathsf{T}}\bm{P} \bm{A} ,
+$$ {#eq-ch5-dare} with constant gain $\bm{K} = (\bm{R} + \bm{B}^{\mathsf{T}}\bm{P} \bm{B})^{-1} \bm{B}^{\mathsf{T}}\bm{P} \bm{A}$.
+
+::: {#thm-ch5-are}
+## Infinite-horizon LQR ★
+
+Suppose $(\bm{A}, \bm{B})$ is *stabilizable* (some feedback makes the loop stable) and $(\bm{A}, \bm{Q}^{1/2})$ is *detectable* (unstable modes show up in the cost). Then the DARE has a unique $\bm{P} \succeq 0$ among stabilizing solutions, the Riccati recursion converges to it from any $\bm{Q}_f \succeq 0$, and the constant feedback $\bm{u} = -\bm{K} \bm{x}$ is optimal and makes the closed loop $\bm{A} - \bm{B} \bm{K}$ Schur stable ($\rho < 1$, Theorem 2.7).
+:::
+
+The two conditions are exactly what rules out pathology: stabilizability says the goal is achievable; detectability says the cost cannot ignore an unstable direction (else "optimal" could mean "let it blow up for free"). Chapter 8 studies both notions for their own sake. *Optimality here buys stability* --- a theme that returns inverted in Chapter 6, where MPC must work to recover the stability that truncating the horizon forfeits.
+
+# Noise changes nothing (certainty equivalence) {#sec-ch5-stochastic}
+
+Add process noise: $\bm{x}_{t+1} = \bm{A} \bm{x}_t + \bm{B} \bm{u}_t + \bm{w}_t$ with $\mathbb{E}\bm{w}_t = 0$, $\mathop{\mathrm{Cov}}(\bm{w}_t) = \bm{W}$, independent across time.
+
+::: {#prp-ch5-ce}
+## Certainty equivalence ★
+
+The optimal policy for the stochastic LQR problem is the *same* feedback $\bm{u}_t^\star = -\bm{K}_t \bm{x}_t$ as in the deterministic problem; the optimal cost increases by the policy-independent constant $\sum_{t} \mathop{\mathrm{\mathbf{tr}}}(\bm{P}_{t+1} \bm{W})$.
+:::
+
+::: {.proof name="Proof idea ★"}
+Rerun the induction with $J_t(\bm{x}) = \bm{x}^{\mathsf{T}}\bm{P}_t \bm{x} + c_t$. The cross term $\mathbb{E}[\bm{w}^{\mathsf{T}}\bm{P} (\bm{A} \bm{x} + \bm{B} \bm{u})] = 0$ (zero-mean, independent noise), so the minimization over $\bm{u}$ is unchanged; the noise contributes $\mathbb{E}[\bm{w}^{\mathsf{T}}\bm{P}_{t+1} \bm{w}] = \mathop{\mathrm{\mathbf{tr}}}(\bm{P}_{t+1} \bm{W})$ to the constant $c_t$.
+:::
+
+This is a luxury of the LQ world, not a law of nature: with constraints (Chapter 6), multiplicative noise, or non-quadratic costs, the optimal policy *does* depend on the noise, and certainty-equivalent designs are merely heuristics. Knowing exactly when the shortcut is exact is part of the LQR dividend.
+
+# The estimation twin: the Kalman filter {#sec-ch5-kalman}
+
+Now suppose the state is not measured: we see $\bm{y}_t = \bm{C} \bm{x}_t + \bm{v}_t$, with process noise $\bm{w}_t \sim (\bm{0}, \bm{W})$ and measurement noise $\bm{v}_t \sim (\bm{0}, \bm{V})$. The *Kalman filter* maintains the best linear unbiased estimate $\hat{\bm{x}}_t$ and its error covariance $\bm{\Sigma}_t$: $$
+\begin{aligned}
+  \text{predict:}\quad
+  & \hat{\bm{x}}_{t+1}^- = \bm{A} \hat{\bm{x}}_t + \bm{B} \bm{u}_t,
+  \qquad
+  \bm{\Sigma}_{t+1}^- = \bm{A} \bm{\Sigma}_t \bm{A}^{\mathsf{T}}+ \bm{W},  \\
+  \text{correct:}\quad
+  & \bm{L}_{t+1} = \bm{\Sigma}_{t+1}^- \bm{C}^{\mathsf{T}}\bigl( \bm{C} \bm{\Sigma}_{t+1}^- \bm{C}^{\mathsf{T}}+
+  \bm{V} \bigr)^{-1}, \qquad
+  \hat{\bm{x}}_{t+1} = \hat{\bm{x}}_{t+1}^- + \bm{L}_{t+1} \bigl( \bm{y}_{t+1} -
+  \bm{C} \hat{\bm{x}}_{t+1}^- \bigr), 
+\end{aligned}
+$$ {#eq-ch5-kf-predict} with $\bm{\Sigma}_{t+1} = (\bm{I} - \bm{L}_{t+1} \bm{C}) \bm{\Sigma}_{t+1}^-$. Chapter 9 derives this rigorously (as recursive Bayesian/MMSE estimation) and treats its nonlinear extensions; here three facts matter.
+
+- **It is a Riccati equation again.** Eliminating $\bm{L}$, the covariance propagation is a Riccati recursion in $\bm{\Sigma}$ --- formally the recursion @eq-ch5-riccati with $(\bm{A}, \bm{B}, \bm{Q}, \bm{R}) \to (\bm{A}^{\mathsf{T}}, \bm{C}^{\mathsf{T}},
+      \bm{W}, \bm{V})$. Estimation and control are *duals*; convergence to a steady-state gain $\bm{L}$ holds under the dual conditions (detectability of $(\bm{A}, \bm{C})$, stabilizability of $(\bm{A}, \bm{W}^{1/2})$).
+
+- **The innovation is the information.** The filter corrects by the surprise $\bm{y} - \bm{C} \hat{\bm{x}}^-$; under a correct model the innovations are white --- the practical test of filter health (used in the notebook).
+
+- **The estimate is a sufficient statistic**: for LQG purposes, $\hat{\bm{x}}_t$ (with its covariance) summarizes the whole measurement history --- it *is* the belief state that Remark 1.3 promised.
+
+# LQG and the separation principle {#sec-ch5-lqg}
+
+Linear dynamics, quadratic cost, Gaussian noises, outputs only: the *LQG* problem.
+
+::: {#thm-ch5-separation}
+## Separation principle ★
+
+The optimal LQG controller is the composition of the two designs made independently: run the Kalman filter @eq-ch5-kf-predict, and apply the LQR gain to the estimate, $$\bm{u}_t \;=\; -\bm{K}_t\, \hat{\bm{x}}_t .$$ The gains $\bm{K}_t$ (from control data $\bm{A}, \bm{B}, \bm{Q}, \bm{R}$) and $\bm{L}_t$ (from noise data $\bm{A}, \bm{C}, \bm{W}, \bm{V}$) do not interact.
+:::
+
+Design the regulator as if the state were known; design the estimator as if there were no control objective; connect. That this is *optimal* --- not merely convenient --- is one of the deepest simplifications in all of decision theory, and it is specific to the LQG assumptions: outside them (nonlinear dynamics, non-Gaussian noise, constraints, or when actions affect what is learned --- the exploration problems of Chapter 12), estimation and control couple, sometimes catastrophically. Even within LQG there is a caveat worth stating $\bigstar$: the separation-designed loop's *robustness margins* can be arbitrarily poor (Doyle's famous example) --- optimality and robustness are different currencies, which is why Chapter 11 exists.
+
+# What LQR is for {#sec-ch5-whatfor}
+
+LQR/LQG earns its central place three times over in this course:
+
+1.  **As a solution.** Many regulation problems, after linearization and weight tuning, are adequately solved by LQR outright --- it is the default first controller. Weight tuning has clean qualitative rules: scale $\bm{Q}$ up for aggressive regulation, $\bm{R}$ up for gentle actuation; the closed-loop poles trace the trade-off (explored in the problem set).
+
+2.  **As a building block.** MPC (Chapter 6) uses the DARE solution as its terminal cost; iLQR (Chapter 7) solves a fresh LQR problem at every iteration around the current trajectory; gain scheduling stitches LQR designs across operating points.
+
+3.  **As the benchmark for learning.** When Chapter 18 asks "can we *learn* to control a system we don't know?", the yardstick is regret against the LQR optimum, computable exactly. LQR is the drosophila of learning-for-control: rich enough to be interesting, solvable enough to grade against.

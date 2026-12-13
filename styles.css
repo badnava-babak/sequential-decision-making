@@ -1,0 +1,13 @@
+/* Light touches on top of the Bootswatch themes. */
+.theorem, .definition, .proposition, .lemma, .corollary, .example, .remark {
+  border-left: 4px solid var(--bs-primary);
+  padding: 0.6rem 1rem;
+  margin: 1.2rem 0;
+  background: rgba(var(--bs-primary-rgb), 0.05);
+  border-radius: 0 6px 6px 0;
+}
+.definition { border-left-color: var(--bs-success); background: rgba(var(--bs-success-rgb), 0.05); }
+.example, .remark { border-left-color: var(--bs-secondary); background: rgba(var(--bs-secondary-rgb), 0.05); }
+.proof { padding-left: 1rem; border-left: 2px dotted var(--bs-border-color); }
+.chapter-cards .card { height: 100%; }
+.chapter-cards .soon { opacity: 0.55; }

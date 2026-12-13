@@ -1,0 +1,64 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - chapters/05-lqr-lqg/index.qmd
+    - chapters/05-lqr-lqg/notes.qmd
+    - chapters/05-lqr-lqg/05_lqr_lqg.ipynb
+    - chapters/05-lqr-lqg/problems.qmd
+  resources:
+    - chapters/05-lqr-lqg/pdf/*.pdf
+
+website:
+  title: "Sequential Decision Making"
+  site-url: https://badnava-babak.github.io/sdm-site-demo/
+  repo-url: https://github.com/badnava-babak/sdm-site-demo
+  repo-actions: [source, issue]
+  search: true
+  reader-mode: true
+  page-navigation: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - text: "Chapters"
+        menu:
+          - href: chapters/05-lqr-lqg/index.qmd
+            text: "5 · LQR & LQG"
+    right:
+      - icon: github
+        href: https://github.com/badnava-babak/sdm-site-demo
+  sidebar:
+    - title: "Chapter 5"
+      style: docked
+      contents:
+        - section: "5 · LQR & LQG"
+          contents:
+            - href: chapters/05-lqr-lqg/index.qmd
+              text: Overview
+            - href: chapters/05-lqr-lqg/notes.qmd
+              text: Lecture notes
+            - href: chapters/05-lqr-lqg/05_lqr_lqg.ipynb
+              text: "Example notebook"
+            - href: chapters/05-lqr-lqg/problems.qmd
+              text: Problem set
+  page-footer:
+    left: "© 2026 Babak Badnava · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)"
+    right: "Built with [Quarto](https://quarto.org)"
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
+    toc: true
+    toc-depth: 2
+    html-math-method: mathjax
+    code-copy: true
+    code-overflow: wrap
+
+execute:
+  enabled: false
+  freeze: auto

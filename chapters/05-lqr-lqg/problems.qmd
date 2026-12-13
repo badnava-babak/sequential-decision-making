@@ -1,0 +1,56 @@
+---
+title: "Problem Set 5: LQR & LQG"
+---
+{{< include /_macros.qmd >}}
+
+*Theory write-ups as PDF; coding as a runnable Jupyter notebook executing end-to-end in the `uv` environment (`uv run`). You may build on `examples/05_lqr_lqg.ipynb`.*
+
+# Problem 1: Riccati by hand ★ {#problem-1-riccati-by-hand .unnumbered}
+
+Consider the scalar system $x_{t+1} = a x_t + b u_t$ with cost $\sum_{t=0}^{H-1} (q x_t^2 + r u_t^2) + q_f x_H^2$, all coefficients positive.
+
+(a) Derive the scalar Riccati recursion and gain from the DP backup (complete the square; do not just substitute into the matrix formula).
+
+(b) For $a = 2$ (very unstable), $b = 1$, $q = 0$, $r = 1$, $q_f = 1$: compute $p_t$ and $k_t$ for a horizon of $3$ by hand. With $q = 0$, why does the optimal controller still act at all?
+
+(c) Show that for the infinite-horizon problem with $q = 0$, $r = 1$: the DARE has the solutions $p = 0$ and $p = (a^2 - 1) b^{-2} r$ for $\left\lvert a \right\rvert > 1$. Which one is the *right* one, and what general fact does the wrong one illustrate?
+
+# Problem 2: Weights, gains, and poles {#problem-2-weights-gains-and-poles .unnumbered}
+
+For the discretized cart-pole of the example notebook (reuse its $\bm{A}, \bm{B}$; $\eta = 0.02$):
+
+(a) Fix $\bm{R} = 0.1$. Compute the LQR gain and closed-loop eigenvalues for $\bm{Q} = \mathop{\mathrm{\mathbf{diag}}}(1, 0.1, c, 0.1)$ with angle weight $c \in \{1, 10, 100, 1000\}$. Tabulate: gain norm, spectral radius, the largest initial tilt (in a noise-free simulation, by bisection) from which the *linear* model's control stays below a $25\,$N actuator limit.
+
+(b) Repeat with $c = 10$ fixed and $\bm{R} \in \{0.01, 0.1, 1, 10\}$.
+
+(c) Summarize the two sweeps in two or three sentences of design guidance: what do you buy, and what do you pay, when you crank $\bm{Q}$ vs. when you crank $\bm{R}$?
+
+# Problem 3: Certainty equivalence and its limits {#problem-3-certainty-equivalence-and-its-limits .unnumbered}
+
+Take the scalar system $x_{t+1} = x_t + u_t + w_t$, $w_t \sim \mathcal{N}(0, \sigma^2)$ i.i.d., with infinite-horizon average cost $\lim_{T} \frac1T \mathbb{E}\sum_{t<T} (x_t^2 + u_t^2)$.
+
+(a) Solve the DARE ($a = b = q = r = 1$) and give the optimal gain $k$ and the optimal average cost as a function of $\sigma^2$ (Proposition 5.5).
+
+(b) Now impose the constraint $\left\lvert u_t \right\rvert \le 1$ and let $\sigma$ grow. Explain qualitatively why the certainty-equivalent controller (apply $-k x$, clipped to $[-1,1]$) is no longer optimal, and describe one feature a better policy would have.
+
+(c) Verify (a) and illustrate (b) by simulation: for $\sigma \in \{0.1, 0.5, 1.0\}$, report the simulated average cost of the clipped certainty-equivalent policy against the unconstrained theory value $p\,\sigma^2$.
+
+# Problem 4: The Kalman filter meets the steady state {#problem-4-the-kalman-filter-meets-the-steady-state .unnumbered}
+
+Consider the scalar system $x_{t+1} = 0.9\, x_t + w_t$, $y_t = x_t + v_t$, $w \sim \mathcal{N}(0, 0.1)$, $v \sim \mathcal{N}(0, 1)$.
+
+(a) Write the covariance recursion for the prediction variance $\sigma^{-2}_{t+1}$ (predict--correct combined) and compute its fixed point $\bar\sigma^{-2}$ and the steady-state gain $\bar L$ by hand.
+
+(b) Implement the filter, run it on simulated data, and verify: the covariance converges to $\bar\sigma^{-2}$ within a few steps; the *empirical* mean-squared estimation error over a long run matches the filter's own claimed variance; and the innovations pass a whiteness check.
+
+(c) ★ Show that the steady-state prediction variance solves the same DARE as an LQR problem with $(\bm{A}, \bm{B}, \bm{Q}, \bm{R}) = (0.9, 1, 0.1, 1)$ --- duality made concrete --- and check the number against `scipy.linalg.solve_discrete_are`.
+
+# Problem 5: Coding: LQG end to end, and breaking separation {#problem-5-coding-lqg-end-to-end-and-breaking-separation .unnumbered}
+
+Build an LQG controller for the cart-pole of the example notebook measuring *only the cart position* ($\bm{C} = [1\ 0\ 0\ 0]$), with $\bm{W} = 10^{-5} \bm{I}$, $\bm{V} = 10^{-4}$.
+
+(a) Check the observability rank condition for this $(\bm{A}, \bm{C})$ (Chapter 8 formalizes it; use `control.obsv` and its rank). Can the pole angle be reconstructed from cart position alone?
+
+(b) Run the LQG loop from a $0.1$ rad tilt and report: stabilized or not, the stationary angle RMS, and the innovation whiteness statistic. Compare against the two-sensor configuration of the example notebook.
+
+(c) Now *lie to the filter*: run the same loop but with the filter's model using a pole length $20\%$ longer than the true one. Report what happens to (i) the innovation autocorrelation and (ii) the angle RMS, and explain in two sentences why a model error shows up in the innovations *before* it shows up as instability.
