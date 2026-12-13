@@ -316,7 +316,8 @@ def build_config(course, pages):
                 "left": [{"href": "index.qmd", "text": "Home"},
                          {"text": "Course", "menu": syllabus()},
                          {"href": "pdf/all-notes.pdf", "text": "Complete notes (PDF)"}],
-                "right": [{"icon": "github", "href": f"https://github.com/{REPO}"}]},
+                "right": [{"href": "about.qmd", "text": "About"},
+                          {"icon": "github", "href": f"https://github.com/{REPO}"}]},
             "sidebar": [{"style": "docked", "collapse-level": 1, "contents": [
                 {"section": "Semester I", "contents":
                     [chapter_section(c) for c in course.chapters if c["num"] in SEMESTER_I]},

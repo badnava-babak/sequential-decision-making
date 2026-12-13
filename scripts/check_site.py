@@ -6,6 +6,7 @@
   1. every internal link and #anchor in _site resolves
   2. no solutions anywhere (no solution PDFs, no "Solution." blocks, no {solution})
   3. no raw LaTeX structure left in the generated .qmd pages
+  4. no unfilled [PLACEHOLDER] text
 Exits non-zero on any failure.
 """
 import re
@@ -74,6 +75,11 @@ def main():
         prose = re.sub(r"\$[^$\n]*\$", "", prose)                         # then inline math
         for cmd in re.findall(r"\\(?:begin|end|label|ref|eqref|bookref|cref|textsc|cite)\{", prose):
             errors.append(f"raw LaTeX {cmd} in {qmd.relative_to(ROOT)}")
+
+    # 4. unfinished placeholders must not be published
+    for f in SITE.rglob("*.html"):
+        if "[PLACEHOLDER" in f.read_text(errors="replace"):
+            errors.append(f"unfilled [PLACEHOLDER] in {f.relative_to(SITE)}")
 
     for e in sorted(set(errors)):
         print("FAIL", e)

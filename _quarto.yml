@@ -33,6 +33,8 @@ website:
     - href: pdf/all-notes.pdf
       text: Complete notes (PDF)
     right:
+    - href: about.qmd
+      text: About
     - icon: github
       href: https://github.com/badnava-babak/sequential-decision-making
   sidebar:

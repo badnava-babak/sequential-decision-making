@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note title="In this chapter" appearance="simple"}
+::: {.callout-note appearance="simple" title="In this chapter"}
 Reinforcement learning proper: Chapter 3's algorithms with the expectations replaced by samples. Prediction first --- Monte Carlo averages whole returns, temporal-difference learning bootstraps off its own estimates --- then control, where one choice splits the field: learn the value of the policy you are actually running (SARSA, on-policy) or of the greedy policy you intend to end with (Q-learning, off-policy). The convergence theory is stochastic approximation stacked on Chapter 3's contraction, with the Robbins--Monro step-size conditions doing for noisy iterates what Banach did for exact ones ★. The chapter's classic experiment --- a windy walk along a cliff --- shows why "best final policy" and "best return while learning" are different objectives, which is Chapter 12's exploration bill, itemized.
 :::
 

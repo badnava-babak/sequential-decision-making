@@ -1,0 +1,72 @@
+---
+title: "About"
+about:
+  template: trestles
+  links:
+    - icon: linkedin
+      text: LinkedIn
+      href: https://www.linkedin.com/in/badnava/
+    - icon: github
+      text: GitHub
+      href: https://github.com/badnava-babak
+---
+
+<!-- TODO: replace every [PLACEHOLDER] before publishing. -->
+
+## Babak Badnava
+
+[PLACEHOLDER: current role and organization]
+
+[PLACEHOLDER: 3–5 sentence bio, covering research area, background in optimization, control,
+or reinforcement learning, and relevant industry or teaching experience.]
+
+### Education
+
+- [PLACEHOLDER: degree, field, institution, year]
+- [PLACEHOLDER: degree, field, institution, year]
+
+### Work with me
+
+I'm open to:
+
+- **Workshops and training** on optimal control, MPC, and reinforcement learning for engineering
+  teams. [PLACEHOLDER: keep, edit, or remove]
+- **Course adoption**: instructors who want to teach from this material, including access to
+  solution keys. [PLACEHOLDER: keep, edit, or remove]
+- **Commercial licensing** of the course content. [PLACEHOLDER: keep, edit, or remove]
+
+The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/badnava/).
+
+## About this course
+
+[PLACEHOLDER: why you wrote this course and who it is for.]
+
+*Sequential Decision Making* develops one formalism (state, dynamics, cost, and the Bellman
+equation) through four lenses: optimal control, control theory, reinforcement learning, and
+online learning. Every chapter has lecture notes, slides, a worked Jupyter notebook, and a
+problem set.
+
+[PLACEHOLDER, optional: a note on how the material was made, e.g. whether AI tools assisted in
+drafting it.]
+
+## How to cite
+
+> Babak Badnava. *Sequential Decision Making: Optimization, Control, and Reinforcement
+> Learning.* Course notes, 2026. <https://badnava-babak.github.io/sequential-decision-making/>
+
+```bibtex
+@misc{badnava2026sdm,
+  author       = {Badnava, Babak},
+  title        = {Sequential Decision Making: Optimization, Control, and Reinforcement Learning},
+  year         = {2026},
+  howpublished = {Course notes},
+  url          = {https://badnava-babak.github.io/sequential-decision-making/}
+}
+```
+
+## License
+
+The course content is licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). You may share and adapt
+it for **non-commercial** purposes, as long as you credit the author and release adaptations
+under the same license. For commercial use, please get in touch.

@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note title="In this chapter" appearance="simple"}
+::: {.callout-note appearance="simple" title="In this chapter"}
 This chapter collects, in one place, the mathematics the rest of the course leans on: Markov chains and their stationary behavior (the probabilistic skeleton of MDPs), linear dynamical systems and stability (the skeleton of the control chapters), contraction mappings and the Banach fixed-point theorem (the engine behind dynamic programming's convergence), and the calculus of conditional expectation (the grammar of every Bellman equation). Everything here is standard; the point is to fix notation and to have precise statements to cite. Readers with a strong background should skim the definitions, note the pointer box to the prerequisite optimization course (Section [2.5](#sec:ch2-optpointer)), and move on to Chapter 3.
 :::
 

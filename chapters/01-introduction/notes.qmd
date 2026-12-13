@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note title="In this chapter" appearance="simple"}
+::: {.callout-note appearance="simple" title="In this chapter"}
 A sequential decision problem asks: *given a system that evolves over time, partly under our influence and partly by chance, what should we do now --- knowing we will get to act again later?* This chapter defines the problem's ingredients --- state, action, dynamics, cost, horizon, policy, objective --- and the dichotomies that organize the entire field: open- vs. closed-loop, deterministic vs. stochastic, model-based vs. model-free, stochastic vs. adversarial. We formulate one running example (inventory control) and preview how each of the course's four pillars --- optimization-based optimal control, control theory, reinforcement learning, and online learning --- attacks it. The message of the course is that these are four lenses on *one* problem, joined at the root by dynamic programming and the Bellman equation.
 :::
 

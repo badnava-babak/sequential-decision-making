@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 Pillar B begins. Optimal control asks *what is the best input*; control theory asks prior and blunter questions: can this system be steered at all? Can its internal state be seen from its outputs? Where can feedback put the closed-loop dynamics, and what does it cost to put them there? And --- the discipline's signature move --- how is stability *certified*, by an energy-like function that provably decreases, rather than observed in simulation? This chapter develops controllability, observability, pole placement, and Lyapunov's direct method ★ for linear systems, retroactively illuminating LQR's assumptions and MPC's stability proof, and stocking the toolbox that nonlinear, robust, and learned control (Chapters 10, 11, 18) will draw on.
 :::
 

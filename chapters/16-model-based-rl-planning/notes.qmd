@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note title="In this chapter" appearance="simple"}
+::: {.callout-note appearance="simple" title="In this chapter"}
 Model-free methods spend every environment interaction once; model-based methods invest interactions in a *model* and then mint unlimited imagined experience from it. This chapter develops the idea in three sizes --- Dyna's tabular replay of a learned model, Monte Carlo tree search's decision-time planning (Chapter 12's UCB, applied at every node of a tree), and learned-model MPC, where Chapter 11's identification feeds Chapter 6's receding-horizon controller directly. That last construction closes the loop the course opened in Chapter 1: with a learned model inside a planner, the boundary between "model-based RL" and "adaptive optimal control" is terminology. The honest costs get equal billing: model bias, compounding rollout error, and the planner's talent for *exploiting* its model's bugs.
 :::
 
