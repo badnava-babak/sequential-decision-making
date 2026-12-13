@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 The course's four lenses provably meet. Take Chapter 17's regret machinery and aim it at systems with *state*: What can a learner guarantee while controlling a system it does not know, or against disturbances that follow no distribution? Two clean answers exist for linear systems, and both are syntheses. For *unknown* dynamics, certainty-equivalent adaptive LQR with decaying exploration achieves regret $\tilde O(\sqrt{T})$ against the omniscient controller --- Chapter 11's self-tuning regulator, finally graded, with the dither schedule Chapter 11's problem set derived appearing in the proof ★. For *known* dynamics under adversarial disturbances, the nonstochastic-control framework parameterizes policies by their response to observed disturbances --- a choice that makes the control problem *convex* and hands it to online gradient descent. The notebook runs both: a measured $\sqrt{T}$-flavored regret curve (and a spectacular failure when exploration is removed), and a learned disturbance-feedback controller beating the white-noise-optimal LQR several-fold on a predictable disturbance.
 :::
 

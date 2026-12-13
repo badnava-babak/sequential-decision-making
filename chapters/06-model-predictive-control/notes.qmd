@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 LQR is exact but blind to constraints; real actuators saturate and real states must stay in safe sets. Model predictive control handles constraints the honest way: at every step, solve a finite-horizon constrained optimal control problem --- for linear systems a quadratic program, straight from the prerequisite course --- apply only the first move, then measure and re-solve. This *receding-horizon* scheme turns a trajectory optimizer into a feedback policy. The subtlety is what truncating the horizon does to stability, and the fix --- a terminal cost that over-approximates the tail, canonically the LQR value function of Chapter 5 --- is one of the tidiest theorems in control ★. We close with the practical repertoire: soft constraints, horizon selection, robust/tube MPC, and explicit MPC.
 :::
 

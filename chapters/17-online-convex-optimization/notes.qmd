@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note appearance="simple" title="In this chapter"}
+::: {.callout-note title="In this chapter" appearance="simple"}
 The fourth lens drops the last assumption. No distribution generates the data; the world presents an *arbitrary* sequence of convex loss functions --- possibly chosen by an adversary who has read your source code --- and you must decide before seeing each one. That anything survives this setting is one of the delights of the field: simple algorithms guarantee *regret* --- excess loss against the best fixed decision in hindsight --- growing only like $\sqrt{T}$, so the per-round gap vanishes. This chapter builds the core: exponential weights for experts, online gradient descent with its three-line $\sqrt{T}$ proof ★, the adversarial bandit (where determinism is fatal and randomization is the cure), and the online-to-batch conversion that quietly explains why SGD generalizes. Chapter 12's regret was stochastic; this one is unconditional --- and Chapter 18 aims it at control.
 :::
 

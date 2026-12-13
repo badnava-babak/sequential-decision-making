@@ -9,7 +9,7 @@ subtitle: Lecture notes
 ★ marks advanced material that can be skipped on a first reading. Numbering matches the PDF notes.
 :::
 
-::: {.callout-note title="In this chapter" appearance="simple"}
+::: {.callout-note appearance="simple" title="In this chapter"}
 Every policy in this course wants the state; every sensor delivers something less. This chapter builds the machinery in between. Observers stabilize the estimation error by output injection --- pole placement on the dual system, cashing in Chapter 8's duality. The Kalman filter is then derived properly: as exact Bayesian inference for linear-Gaussian models, and as the best *linear* estimator whenever noises merely have known second moments --- the two derivations delimiting precisely what is optimal when. Nonlinearity forces approximation, and we develop the standard ladder --- extended KF (linearize), unscented KF (propagate sigma points), particle filter (propagate samples) --- with honest guidance about where each rung breaks. The estimate-plus-covariance is Chapter 1's *belief state* made concrete, and the innovation sequence is every filter's pulse: white when healthy, colored when the model lies.
 :::
 

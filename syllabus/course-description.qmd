@@ -151,4 +151,7 @@ The course is self-contained, with notes provided per chapter. Recommended compa
 
 - Powell, *Reinforcement Learning and Stochastic Optimization: A Unified Framework*.
 
-A consolidated bibliography lives in `shared/bib/references.bib`.
+## How these materials were made
+
+The course materials (lecture notes, slides, notebooks, and problem sets) were developed with
+the help of AI tools. All content was reviewed and edited by the author.
